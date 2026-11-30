@@ -2341,6 +2341,96 @@ body.theme-light #hotbar.kristallpunk,
   margin-right: 4px;
 }
 
+.combatant:has(.kp-step-in-cursor) {
+  position: relative;
+
+  --kp-step-in-cursor-height: 20px;
+}
+
+.combatant .kp-step-in-cursor::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  height: 2px;
+  background: var(--color-level-warning);
+  pointer-events: none;
+}
+
+.combatant .kp-step-in-cursor {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  left: 4px;
+  right: 0;
+  gap: 4px;
+  pointer-events: none;
+
+  &:not(.kp-step-in-below) {
+    top: 0;
+    transform: translateY(-50%);
+  }
+
+  &.kp-step-in-below {
+    top: auto;
+    bottom: 0;
+    transform: translateY(50%);
+  }
+}
+
+.combat-tracker.kp-dragging .kp-step-in-cursor {
+  display: none;
+}
+
+.combatant .kp-step-in-cursor i {
+  z-index: 5;
+  width: var(--kp-step-in-cursor-height);
+  height: var(--kp-step-in-cursor-height);
+  border-radius: 50% 0% 50% 50%;
+  transform: rotate(45deg);
+  background-color: var(--color-level-warning, #ee9b3a);
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+}
+
+.combatant .kp-step-in-cursor i::before {
+  transform: rotate(-45deg);
+}
+
+.combatant .kp-step-in-cursor button.kp-step-in {
+  all: unset;
+  z-index: 5;
+  box-sizing: border-box;
+  width: var(--kp-step-in-cursor-height);
+  height: var(--kp-step-in-cursor-height);
+  border-radius: 50%;
+  outline: 1px solid var(--color-level-warning, #ee9b3a);
+  background-color: var(--sidebar-background);
+  overflow: hidden;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.combatant .kp-step-in-cursor button.kp-step-in:first-of-type {
+  margin-left: calc(var(--kp-step-in-cursor-height) * 0.5);
+}
+
+.combatant .kp-step-in-cursor button.kp-step-in img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border: none;
+}
+
+.combatant .kp-step-in-cursor button.kp-step-in:hover,
+.combatant .kp-step-in-cursor button.kp-step-in:focus-visible {
+  outline: 1.5px solid var(--color-level-warning, #ee9b3a);
+}
+
 /* -------------------------------------------- */
 /*  Item sheet (#45)                            */
 /* -------------------------------------------- */

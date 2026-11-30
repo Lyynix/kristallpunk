@@ -1,6 +1,18 @@
 <ol class="combat-tracker plain">
   {{#each turns}}
   <li class="combatant {{ css }}" data-combatant-id="{{ id }}" data-action="activateCombatant">
+    {{#if stepIns}}
+    <div class="kp-step-in-cursor{{#if stepInBelow}} kp-step-in-below{{/if}}">
+      <i class="fa-solid fa-bolt" aria-hidden="true"></i>
+      {{#each stepIns}}
+      <button class="kp-step-in" type="button" data-action="stepIn" data-step-in-id="{{id}}" data-tooltip
+        aria-label="{{localize 'KRISTALLPUNK.Combat.StepIn' name=name}}">
+        <img src="{{img}}" alt="">
+      </button>
+      {{/each}}
+    </div>
+    {{/if}}
+
     <img class="token-image" src="{{ img }}" alt="{{ name }}" loading="lazy">
     <div class="token-name">
       <strong class="name">{{ name }}</strong>

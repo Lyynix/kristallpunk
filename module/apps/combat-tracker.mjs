@@ -17,9 +17,15 @@ export default class KristallpunkCombatTracker extends foundry.applications.side
     }
   };
 
+  static DEFAULT_OPTIONS = {
+    actions: {
+      stepIn: KristallpunkCombatTracker.#onStepIn
+    }
+  };
+
   /**
    * Stores the calculated changes when dragged
-   * @type {{combatantId: string, from: number, to: number, order: Array, turn: number|null, results: Array}|null}
+   * @type {{combatantId: string, from: number, to: number, order: Array, turn: number|null, results: Array, stepInGap: number|null}|null}
    */
   #drag = null;
 
@@ -31,6 +37,49 @@ export default class KristallpunkCombatTracker extends foundry.applications.side
    *  Stores if the user wants reduced motion.
    */
   #reducedMotion = false;
+
+  /**
+   * Prepare render context for the tracker part.
+   * Adds information for combatants that can step in and where they can. (#61)
+   * @param {ApplicationRenderContext} context
+   * @param {HandlebarsRenderOptions} options
+   * @returns {Promise<void>}
+   * @protected
+   * @override
+   */
+  async _prepareTrackerContext(context, options) {
+    await super._prepareTrackerContext(context, options);
+
+    // Check whether combat exists.
+    const combat = this.viewed;
+    if (!combat) return;
+    const combatants = combat.turns;
+
+    // Check whether combat has started.
+    const turn = KristallpunkCombatTracker.#getTurn(combat);
+    const stepInGap = KristallpunkCombatTracker.#getStepInGap(combat);
+    if (turn === null) return;
+    if (stepInGap === null) return;
+
+    // Get combatant values and filter for combatants that are able to step in. Exit if empty.
+    const order = combatants.map(combatant => CONFIG.Combat.documentClass._getCombatantValues(combatant));
+    const ableToStepIn = combatants.filter(
+      (combatant, index) =>
+        KristallpunkCombatTracker.#getStepInResult({ combatant, order, from: index, to: stepInGap, turn }) !== null
+    );
+    if (ableToStepIn.length === 0) return;
+
+    // Get the first visible line at or after the step-in gap or the last line if there is none.
+    const firstVisibleAtGap = combatants.slice(stepInGap).find(c => c.visible);
+    let stepInTurn = context.turns.find(t => t.id === firstVisibleAtGap?.id);
+    const stepInBelow = !stepInTurn;
+    if (stepInBelow) stepInTurn = context.turns.at(-1);
+
+    // Write holding combatants (stepIns) and whether the cursor will be below a row (stepInBelow) into the context of that row.
+    const findImg = c => context.turns.find(t => t.id === c.id).img;
+    stepInTurn.stepIns = ableToStepIn.map(c => ({ id: c.id, name: c.name, img: findImg(c) }));
+    stepInTurn.stepInBelow = stepInBelow;
+  }
 
   /**
    * Prepare render context for a single entry in the combat tracker.
@@ -92,11 +141,14 @@ export default class KristallpunkCombatTracker extends foundry.applications.side
 
     const combatantElements = this.element.querySelectorAll("li.combatant[data-combatant-id]");
     combatantElements.forEach(element => {
-      if (!this.#last ||
-        this.#reducedMotion ||
-        !this.#last[element.dataset.combatantId]) return;
+      if (!this.#last || this.#reducedMotion || !this.#last[element.dataset.combatantId]) return;
       element.animate(
-        [{ transform: `translateY(${this.#last[element.dataset.combatantId].top - element.getBoundingClientRect().top}px)` }, { transform: "translateY(0)" }],
+        [
+          {
+            transform: `translateY(${this.#last[element.dataset.combatantId].top - element.getBoundingClientRect().top}px)`
+          },
+          { transform: "translateY(0)" }
+        ],
         { duration: 200, easing: "ease-out" }
       );
     });
@@ -109,8 +161,13 @@ export default class KristallpunkCombatTracker extends foundry.applications.side
   static #DROP_TYPES = {
     noChange: { icon: "fa-equals", line: "KRISTALLPUNK.Combat.Drop.NoChange" },
     forbidden: { icon: "fa-ban", line: "KRISTALLPUNK.Combat.Drop.Forbidden" },
-    tieOrder: { icon: "fa-arrows-up-down", line: "KRISTALLPUNK.Combat.Drop.TieOrder", zone: "KRISTALLPUNK.Combat.Zone.TieOrder" },
-    hold: { icon: "fa-hourglass-half", line: "KRISTALLPUNK.Combat.Drop.Hold", zone: "KRISTALLPUNK.Combat.Zone.Hold" }
+    tieOrder: {
+      icon: "fa-arrows-up-down",
+      line: "KRISTALLPUNK.Combat.Drop.TieOrder",
+      zone: "KRISTALLPUNK.Combat.Zone.TieOrder"
+    },
+    hold: { icon: "fa-hourglass-half", line: "KRISTALLPUNK.Combat.Drop.Hold", zone: "KRISTALLPUNK.Combat.Zone.Hold" },
+    stepIn: { icon: "fa-bolt", line: "KRISTALLPUNK.Combat.Drop.StepIn" }
   };
 
   #onDragStart(event) {
@@ -128,10 +185,21 @@ export default class KristallpunkCombatTracker extends foundry.applications.side
     event.dataTransfer.setData("text/plain", combatantId);
 
     this.#drag = {
-      from, order, turn, combatantId,
+      from,
+      order,
+      turn,
+      combatantId,
       results: Array.from({ length: combat.turns.length + 1 }, (_, i) => {
-        return resolveTurnOrderChange({ order, from, to: i, turn, forceHold: game.user.isGM, acrossGroups: game.user.isGM });
-      })
+        return resolveTurnOrderChange({
+          order,
+          from,
+          to: i,
+          turn,
+          forceHold: game.user.isGM,
+          acrossGroups: game.user.isGM
+        });
+      }),
+      stepInGap: KristallpunkCombatTracker.#getStepInGap(combat)
     };
 
     const types = this.#drag.results.map(r => r.type);
@@ -174,14 +242,17 @@ export default class KristallpunkCombatTracker extends foundry.applications.side
     const below = event.clientY > rect.top + rect.height / 2;
     const to = below ? lineIndex + 1 : lineIndex;
 
-    const dropType = KristallpunkCombatTracker.#DROP_TYPES[this.#drag.results[to].type];
-
-    if (this.#drag.results[to].type === RESOLVE_TURN_ORDER_TYPE.FORBIDDEN)
-      event.dataTransfer.dropEffect = "none";
-    else
-      event.dataTransfer.dropEffect = "move";
+    const result = this.#drag.results[to];
+    if (result.type === RESOLVE_TURN_ORDER_TYPE.FORBIDDEN) event.dataTransfer.dropEffect = "none";
+    else event.dataTransfer.dropEffect = "move";
 
     if (this.#drag.to === to) return;
+
+    let dropType = KristallpunkCombatTracker.#DROP_TYPES[result.type];
+
+    if (result.type === RESOLVE_TURN_ORDER_TYPE.HOLD && this.#drag.stepInGap === to) {
+      dropType = KristallpunkCombatTracker.#DROP_TYPES.stepIn;
+    }
 
     let lineEl;
     let lineSpan;
@@ -200,9 +271,9 @@ export default class KristallpunkCombatTracker extends foundry.applications.side
     this.#drag.to = to;
 
     lineEl.style.gridRow = `${this._gridLine(this.#drag.to)}`;
-    lineEl.dataset.kpType = this.#drag.results[this.#drag.to].type;
+    lineEl.dataset.kpType = result.type;
 
-    lineSpan.innerHTML = `<i class="fa-solid ${dropType?.icon}" aria-hidden="true"></i>${game.i18n.localize(dropType?.line)}`;
+    lineSpan.innerHTML = `<i class="fa-solid ${dropType.icon}" aria-hidden="true"></i>${game.i18n.localize(dropType.line)}`;
   }
 
   #onDragEnd() {
@@ -221,21 +292,72 @@ export default class KristallpunkCombatTracker extends foundry.applications.side
     const result = this.#drag.results[this.#drag.to];
     const combatant = this.viewed.combatants.get(this.#drag.combatantId);
 
+    await KristallpunkCombatTracker.#applyTurnOrderChange(combatant, result, this.#drag.turn);
+  }
+
+  /**
+   * Handles the step-in action when a combatant is clicked to step in. (#61)
+   * @param {PointerEvent} event
+   * @param {HTMLElement} target
+   * @returns {Promise<void>}
+   */
+  static async #onStepIn(event, target) {
+    const stepInId = target.dataset.stepInId;
+
+    // Check whether combat exists.
+    const combat = this.viewed;
+    if (!combat) return;
+    const combatants = combat.turns;
+
+    // Get from index. And exit if not found.
+    const from = combatants.findIndex(c => c.id === stepInId);
+    if (from < 0) return;
+
+    // Get combatant.
+    const combatant = combatants[from];
+
+    // Check whether combat has started.
+    const turn = KristallpunkCombatTracker.#getTurn(combat);
+    const stepInGap = KristallpunkCombatTracker.#getStepInGap(combat);
+    if (turn === null) return;
+    if (stepInGap === null) return;
+
+    const order = combatants.map(c => CONFIG.Combat.documentClass._getCombatantValues(c));
+
+    const turnOrderChangeResult = KristallpunkCombatTracker.#getStepInResult({
+      combatant,
+      order,
+      from,
+      to: stepInGap,
+      turn
+    });
+    if (!turnOrderChangeResult) return;
+    await KristallpunkCombatTracker.#applyTurnOrderChange(combatant, turnOrderChangeResult, turn);
+  }
+
+  /**
+   * Updates a Combatant's hold or tieOrder value.
+   * @param {Combatant} combatant - The combatant that gets updated.
+   * @param {object} result
+   * @param {RESOLVE_TURN_ORDER_TYPE} result.type - The update type.
+   * @param {number} result.value - The updated value. Either fits to Combatant.tieOrder or Combatant.hold.
+   * @param {number} turn - The current turn index.
+   * @returns {Promise<void>}
+   */
+  static async #applyTurnOrderChange(combatant, result, turn) {
     let updates;
     if (result?.type === RESOLVE_TURN_ORDER_TYPE.TIE_ORDER) {
       updates = {
         "system.tieOrder": result.value,
         "system.hold": null
       };
-    }
-    else if (result?.type === RESOLVE_TURN_ORDER_TYPE.HOLD) {
+    } else if (result?.type === RESOLVE_TURN_ORDER_TYPE.HOLD) {
       updates = {
         "system.hold": result.value
       };
-    }
-    else return;
+    } else return;
 
-    await combatant.update(updates, { combatTurn: this.#drag.turn });
+    await combatant.update(updates, { combatTurn: turn });
   }
 
   /**
@@ -245,6 +367,36 @@ export default class KristallpunkCombatTracker extends foundry.applications.side
    */
   static #getTurn(combat) {
     return combat.started ? combat.turn : null;
+  }
+
+  /**
+   * Checks whether a combatant is able to step in and then returns the result containing the hold value.
+   * Returns null if combatant is not able to step in.
+   * @param {object} options - Data object.
+   * @param {Combatant} options.combatant - The combatant in question.
+   * @param {Array} options.order - The combat turn order.
+   * @param {number} options.from - The index where the combatant is moving from.
+   * @param {number} options.to - The index where the combatant might move to.
+   * @param {number} options.turn - The turn index.
+   * @returns {object|null} The result object from resolveTurnOrderChange
+   * containing type (which is always RESOLVE_TURN_ORDER_TYPE.HOLD) and value or null.
+   */
+  static #getStepInResult({ combatant, order, from, to, turn }) {
+    if (!Number.isFinite(combatant.system.hold) || !combatant.isOwner) return null;
+    const result = resolveTurnOrderChange({ order, from, to, turn, forceHold: true });
+    if (result.type === RESOLVE_TURN_ORDER_TYPE.HOLD) return result;
+    return null;
+  }
+
+  /**
+   * Calculates the index of the gap in a combat where holding
+   * combatants might step in or null before the combat begins.
+   * @param {Combat} combat - The combat.
+   * @returns {number|null} - Gap index.
+   */
+  static #getStepInGap(combat) {
+    // TODO: (#67) turn + 1 once the active combatant has announced an action
+    return KristallpunkCombatTracker.#getTurn(combat);
   }
 
   /**

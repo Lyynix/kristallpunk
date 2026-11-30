@@ -493,13 +493,15 @@
         "TieOrder": "Initiativegruppe umsortieren",
         "Hold": "Aufhalten, gilt nur für diese Runde",
         "NoChange": "Reihenfolge bleibt gleich",
-        "Forbidden": "Gesperrt"
+        "Forbidden": "Gesperrt",
+        "StepIn": "Jetzt eingreifen"
       },
       "Zone": {
         "TieOrder": "Initiativegruppe",
         "Hold": "Aufhalten"
       },
-      "HandleHint": "In der Zugreihenfolge verschieben"
+      "HandleHint": "In der Zugreihenfolge verschieben",
+      "StepIn": "Jetzt eingreifen: {name}"
     },
     "Combatant": {
       "FIELDS": {
