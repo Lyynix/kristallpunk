@@ -103,6 +103,7 @@ export default class KristallpunkCombatTracker extends foundry.applications.side
     });
 
     turnContext.canMove = movable && combatant.isOwner;
+    turnContext.isHolding = Number.isFinite(combatant.system.hold);
 
     return turnContext;
   }

@@ -501,7 +501,8 @@
         "Hold": "Aufhalten"
       },
       "HandleHint": "In der Zugreihenfolge verschieben",
-      "StepIn": "Jetzt eingreifen: {name}"
+      "StepIn": "Jetzt eingreifen: {name}",
+      "Hold": "{name} hält in dieser Runde auf"
     },
     "Combatant": {
       "FIELDS": {

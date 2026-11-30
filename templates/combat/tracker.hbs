@@ -61,6 +61,11 @@
         </div>
       </div>
     </div>
+    {{!-- Hold indicator --}}
+    {{#if isHolding}}
+    <i class="fa-solid fa-hourglass-half" role="img" data-tooltip
+      aria-label="{{localize 'KRISTALLPUNK.Combat.Hold' name=name}}"></i>
+    {{/if}}
 
     {{!-- Initiative --}}
     <div class="token-initiative">
