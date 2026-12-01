@@ -1,0 +1,10 @@
+# Files in .gitignore are skipped by Prettier already
+
+# Foundry's Handlebars syntax (blocks inside attributes) breaks Prettier's Glimmer parser
+*.hbs
+
+# Compendium sources are written by the Foundry CLI
+packs/_source/
+
+# Markdown is written by hand
+*.md

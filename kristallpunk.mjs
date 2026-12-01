@@ -22,9 +22,12 @@ import ProfessionData from "./module/data/item/profession.mjs";
 import ProtectionData from "./module/data/item/protection.mjs";
 import WeaponData from "./module/data/item/weapon.mjs";
 import KristallpunkEffectData from "./module/data/active-effect.mjs";
+import KristallpunkCombat from "./module/documents/combat.mjs";
+import KristallpunkCombatantData from "./module/data/combatant.mjs";
 import * as statusTracker from "./module/apps/status-tracker.mjs";
 import * as effectList from "./module/sheets/effect-list.mjs";
 import * as itemList from "./module/sheets/item-list.mjs";
+import KristallpunkCombatTracker from "./module/apps/combat-tracker.mjs";
 import KristallpunkHotbar from "./module/apps/hotbar.mjs";
 import { registerTokenHotbarHooks } from "./module/apps/token-hotbar.mjs";
 import { registerHotbarTooltips } from "./module/apps/hotbar-tooltips.mjs";
@@ -50,6 +53,9 @@ Hooks.once("init", () => {
   CONFIG.ActiveEffect.dataModels.base = KristallpunkEffectData;
   CONFIG.ChatMessage.dataModels.check = CheckMessageData;
   CONFIG.ChatMessage.dataModels.checkRequest = CheckRequestMessageData;
+  CONFIG.Combat.documentClass = KristallpunkCombat;
+  CONFIG.Combatant.dataModels.base = KristallpunkCombatantData;
+  CONFIG.ui.combat = KristallpunkCombatTracker;
   registerCheckRequestHooks();
   registerEffectTargetHooks();
   registerFileCleanupHooks();
@@ -88,6 +94,16 @@ Hooks.once("init", () => {
     [itemList.PARTIAL]: itemList.TEMPLATE, [itemList.TAG_PARTIAL]: itemList.TAG_TEMPLATE,
     [CHECK_CARD]: CHECK_CARD, [REQUEST_CARD]: REQUEST_CARD
   });
+});
+
+/**
+ * Registers overrides for the core translation strings. 
+ * This is done after the modules have been initialized, to override translations by the lang-de module.
+ */
+Hooks.once("i18nInit", () => {
+  const coreOverrides = foundry.utils.getProperty(game.i18n.translations, "KRISTALLPUNK.CoreOverrides");
+  if (!coreOverrides) return;
+  foundry.utils.mergeObject(game.i18n.translations, coreOverrides);
 });
 
 Hooks.on("renderChatMessageHTML", CheckMessageData.onRenderChatMessageHTML);

@@ -2237,6 +2237,201 @@ body.theme-light #hotbar.kristallpunk,
 }
 
 /* -------------------------------------------- */
+/*  Combat tracker (#61)                        */
+/* -------------------------------------------- */
+
+.combat-tracker {
+  --kp-zone-overhang: 8px;
+  padding-block: calc(var(--kp-zone-overhang) * 2);
+}
+
+.combat-tracker.kp-dragging {
+  position: relative;
+  display: grid;
+  align-content: start;
+}
+
+.kp-handle {
+  cursor: grab;
+}
+
+.kp-handle.kp-hidden {
+  visibility: hidden;
+}
+/* Colors of the two kinds of move, shared by the zones and the insert line */
+.kp-drop-zone[data-kp-type="tieOrder"],
+.kp-drop-line[data-kp-type="tieOrder"] {
+  --kp-drop-color: var(--color-level-info, #59a1f6);
+}
+
+.kp-drop-line[data-kp-type="forbidden"] {
+  --kp-drop-color: var(--color-level-error);
+}
+.kp-drop-line[data-kp-type="noChange"] {
+  --kp-drop-color: light-dark(#ddd, #aaa);
+}
+
+.kp-drop-zone[data-kp-type="hold"],
+.kp-drop-line[data-kp-type="hold"] {
+  --kp-drop-color: var(--color-level-warning, #ee9b3a);
+}
+
+/* Zones: a frame around the gaps, reaching a little into the rows above and below */
+.kp-drop-zone {
+  position: absolute;
+  inset: calc(-1 * var(--kp-zone-overhang)) 3px;
+  margin-bottom: 0;
+  border: 1px solid var(--kp-drop-color);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--kp-drop-color) 15%, transparent);
+  pointer-events: none;
+}
+
+.kp-drop-zone.single {
+  bottom: auto;
+  height: calc(2 * var(--kp-zone-overhang));
+}
+
+/* Insert line: a thin bar on the gap where the combatant would land */
+.kp-drop-line {
+  position: absolute;
+  inset-inline: 3px;
+  top: -1px;
+  height: 2px;
+  background: var(--kp-drop-color);
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Label on the right end of the line */
+.kp-drop-line span {
+  position: absolute;
+  right: 6px;
+  top: -10px;
+  padding: 0 8px;
+  border-radius: 10px;
+  background: var(--kp-drop-color);
+  color: #111;
+  font-size: var(--font-size-12, 12px);
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.kp-drop-zone span {
+  position: absolute;
+  top: 12px;
+  left: 6px;
+  transform: translateY(-50%);
+  padding: 0 6px;
+  border-radius: 8px;
+  background: var(--kp-drop-color);
+  color: #111;
+  font-size: var(--font-size-11, 11px);
+  line-height: 16px;
+  white-space: nowrap;
+  z-index: 2;
+}
+
+/* A one-gap zone is a thin strip: the label sits in its middle instead of on its border */
+.kp-drop-zone.single span {
+  top: 50%;
+}
+
+.kp-drop-line span i {
+  margin-right: 4px;
+}
+
+.combatant:has(.kp-step-in-cursor) {
+  position: relative;
+
+  --kp-step-in-cursor-height: 20px;
+}
+
+.combatant .kp-step-in-cursor::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  height: 2px;
+  background: var(--color-level-warning);
+  pointer-events: none;
+}
+
+.combatant .kp-step-in-cursor {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  left: 4px;
+  right: 0;
+  gap: 4px;
+  pointer-events: none;
+
+  &:not(.kp-step-in-below) {
+    top: 0;
+    transform: translateY(-50%);
+  }
+
+  &.kp-step-in-below {
+    top: auto;
+    bottom: 0;
+    transform: translateY(50%);
+  }
+}
+
+.combat-tracker.kp-dragging .kp-step-in-cursor {
+  display: none;
+}
+
+.combatant .kp-step-in-cursor i {
+  z-index: 5;
+  width: var(--kp-step-in-cursor-height);
+  height: var(--kp-step-in-cursor-height);
+  border-radius: 50% 0% 50% 50%;
+  transform: rotate(45deg);
+  background-color: var(--color-level-warning, #ee9b3a);
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+}
+
+.combatant .kp-step-in-cursor i::before {
+  transform: rotate(-45deg);
+}
+
+.combatant .kp-step-in-cursor button.kp-step-in {
+  all: unset;
+  z-index: 5;
+  box-sizing: border-box;
+  width: var(--kp-step-in-cursor-height);
+  height: var(--kp-step-in-cursor-height);
+  border-radius: 50%;
+  outline: 1px solid var(--color-level-warning, #ee9b3a);
+  background-color: var(--sidebar-background);
+  overflow: hidden;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.combatant .kp-step-in-cursor button.kp-step-in:first-of-type {
+  margin-left: calc(var(--kp-step-in-cursor-height) * 0.5);
+}
+
+.combatant .kp-step-in-cursor button.kp-step-in img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border: none;
+}
+
+.combatant .kp-step-in-cursor button.kp-step-in:hover,
+.combatant .kp-step-in-cursor button.kp-step-in:focus-visible {
+  outline: 1.5px solid var(--color-level-warning, #ee9b3a);
+}
+
+/* -------------------------------------------- */
 /*  Item sheet (#45)                            */
 /* -------------------------------------------- */
 

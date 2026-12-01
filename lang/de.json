@@ -488,6 +488,34 @@
         }
       }
     },
+    "Combat": {
+      "Drop": {
+        "TieOrder": "Initiativegruppe umsortieren",
+        "Hold": "Aufhalten, gilt nur für diese Runde",
+        "NoChange": "Reihenfolge bleibt gleich",
+        "Forbidden": "Gesperrt",
+        "StepIn": "Jetzt eingreifen"
+      },
+      "Zone": {
+        "TieOrder": "Initiativegruppe",
+        "Hold": "Aufhalten"
+      },
+      "HandleHint": "In der Zugreihenfolge verschieben",
+      "StepIn": "Jetzt eingreifen: {name}",
+      "Hold": "{name} hält in dieser Runde auf"
+    },
+    "Combatant": {
+      "FIELDS": {
+        "tieOrder": {
+          "label": "Gleichstand-Reihenfolge",
+          "hint": "Reihenfolge unter Figuren mit gleicher Initiative: höher ist früher dran. Wird beim Verschieben im Konflikttracker gesetzt. Wert wird beim Hinzufügen zufällig vergeben."
+        },
+        "hold": {
+          "label": "Aufhalten",
+          "hint": "Position in der Zugreihenfolge, wenn die Figur aufhält: höher ist früher dran. Leer, wenn sie nicht aufhält. Wird beim Verschieben im Konflikttracker gesetzt und gilt nur für die laufende Runde."
+        }
+      }
+    },
     "Effects": {
       "Active": "Aktiv",
       "Inactive": "Inaktiv",

@@ -25,6 +25,11 @@
       "lang": "de",
       "name": "Deutsch",
       "path": "lang/de.json"
+    },
+    {
+      "lang": "de",
+      "name": "Deutsch (Core Overrides)",
+      "path": "lang/de-core-overrides.json"
     }
   ],
   "documentTypes": {
@@ -113,6 +118,7 @@
   ],
   "primaryTokenAttribute": "stamina.body",
   "secondaryTokenAttribute": "stamina.mind",
+  "initiative": "1d6",
   "grid": {
     "distance": 1,
     "units": "m"
