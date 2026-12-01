@@ -1,5 +1,5 @@
 import { activateStatusTracker, prepareStatusTracker } from "../apps/status-tracker.mjs";
-import { breakdown, modifierParts } from "./value-breakdown.mjs";
+import { breakdown, modifierParts } from "../helpers/value-breakdown.mjs";
 import { EFFECT_ACTIONS, prepareEffectGroups } from "./effect-list.mjs";
 import { ITEM_ACTIONS, prepareItemList } from "./item-list.mjs";
 import { needsCleanup } from "../migrations/_module.mjs";
@@ -274,7 +274,8 @@ export default class ProtagonistSheet extends HandlebarsApplicationMixin(ActorSh
       ...(former ? [{ label: game.i18n.localize("KRISTALLPUNK.Sheet.Breakdown.FormerValue"), value: former }] : [])
     ];
     const base = Math.max(0, ...values.map(({ value }) => value));
-    const term = ({ label, value }) => game.i18n.format("KRISTALLPUNK.Sheet.Breakdown.Term", { label: escapeHTML(label), value });
+    const term = ({ label, value }) =>
+      game.i18n.format("KRISTALLPUNK.Breakdown.Term", { label: escapeHTML(label), value });
     const terms = values.length > 1
       ? [game.i18n.format("KRISTALLPUNK.Sheet.Breakdown.Highest", { terms: values.map(term).join(", ") })]
       : values;

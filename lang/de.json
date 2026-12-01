@@ -237,20 +237,13 @@
         "Highest": "höchster Wert"
       },
       "Breakdown": {
-        "Term": "{label} {value}",
         "Highest": "höchster von {terms}",
         "FormerValue": "Bisheriger Wert",
         "NoProtection": {
           "armor": "Keine Rüstung ausgerüstet",
           "ward": "Kein Amulett ausgerüstet"
         },
-        "Half": "{label} {value} ÷ 2",
-        "Result": "{terms} = {result}",
-        "Total": "→ {total}",
-        "Nothing": "Noch keine Punkte",
-        "FromItem": "{effect} ({item})",
-        "CappedMax": "Obergrenze {limit}: {raw} wird zu {value}",
-        "CappedMin": "Untergrenze {limit}: {raw} wird zu {value}"
+        "Half": "{label} {value} ÷ 2"
       },
       "Column": {
         "Value": "Wert",
@@ -264,6 +257,15 @@
         "profile": "Steckbrief",
         "effects": "Effekte"
       }
+    },
+    "Breakdown": {
+      "Term": "{label} {value}",
+      "Result": "{terms} = {result}",
+      "Total": "→ {total}",
+      "Nothing": "Noch keine Punkte",
+      "FromItem": "{effect} ({item})",
+      "CappedMax": "Obergrenze {limit}: {raw} wird zu {value}",
+      "CappedMin": "Untergrenze {limit}: {raw} wird zu {value}"
     },
     "Domain": {
       "Body": "Körper",
