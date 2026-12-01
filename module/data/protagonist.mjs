@@ -17,7 +17,7 @@ export default class ProtagonistData extends foundry.abstract.TypeDataModel {
     const mod = () => new NumberField({ required: true, nullable: false, integer: true, initial: 0 });
 
     const attributes = {};
-    for ( const key of Object.keys(CONFIG.KRISTALLPUNK.attributes) ) {
+    for (const key of Object.keys(CONFIG.KRISTALLPUNK.attributes)) {
       attributes[key] = new SchemaField({
         // Former entered value and creation exception (#47). Kept only so the file cleanup can turn the value into
         // the modifier; empty for figures that are clean, and not shown anywhere else.
@@ -29,7 +29,7 @@ export default class ProtagonistData extends foundry.abstract.TypeDataModel {
     }
 
     const skills = {};
-    for ( const key of Object.keys(CONFIG.KRISTALLPUNK.skills) ) {
+    for (const key of Object.keys(CONFIG.KRISTALLPUNK.skills)) {
       skills[key] = new SchemaField({
         // Former entered value (#48). Kept only so the file cleanup can turn it into manual points; empty for
         // figures that are clean, and not shown anywhere else.
@@ -43,27 +43,32 @@ export default class ProtagonistData extends foundry.abstract.TypeDataModel {
     // if an attribute drops, the current value is kept instead of being cut silently.
     const stamina = {};
     const wounds = {};
-    for ( const key of Object.keys(CONFIG.KRISTALLPUNK.domains) ) {
+    for (const key of Object.keys(CONFIG.KRISTALLPUNK.domains)) {
       stamina[key] = new SchemaField({
         value: new NumberField({ required: true, nullable: false, integer: true, min: 0, initial: 0 }),
         maxMod: mod()
       });
       // Leibwunden (body) and Nervenschocks (mind)
       wounds[key] = new NumberField({
-        required: true, nullable: false, integer: true,
-        min: limits.wounds.min, max: limits.wounds.max, initial: 0
+        required: true,
+        nullable: false,
+        integer: true,
+        min: limits.wounds.min,
+        max: limits.wounds.max,
+        initial: 0
       });
     }
 
     // Armor and ward (#49): the former entered value, kept only for the file cleanup like those of attributes, and
     // the modifier; the total is derived from the equipped protection items
-    const protection = () => new SchemaField({
-      value: new NumberField({ required: true, nullable: true, integer: true, min: 0, initial: null }),
-      mod: mod()
-    });
+    const protection = () =>
+      new SchemaField({
+        value: new NumberField({ required: true, nullable: true, integer: true, min: 0, initial: null }),
+        mod: mod()
+      });
 
     const derived = {};
-    for ( const key of Object.keys(CONFIG.KRISTALLPUNK.derived) ) {
+    for (const key of Object.keys(CONFIG.KRISTALLPUNK.derived)) {
       derived[key] = new SchemaField({ mod: mod() });
     }
 
@@ -96,8 +101,12 @@ export default class ProtagonistData extends foundry.abstract.TypeDataModel {
       wounds: new SchemaField(wounds),
       // Innenleben: negative values are doubt, positive values confidence
       conviction: new NumberField({
-        required: true, nullable: false, integer: true,
-        min: limits.conviction.min, max: limits.conviction.max, initial: 0
+        required: true,
+        nullable: false,
+        integer: true,
+        min: limits.conviction.min,
+        max: limits.conviction.max,
+        initial: 0
       }),
       derived: new SchemaField(derived),
 
@@ -113,8 +122,8 @@ export default class ProtagonistData extends foundry.abstract.TypeDataModel {
    * @override
    */
   static migrateData(source) {
-    for ( const key of ["armor", "ward"] ) {
-      if ( typeof source[key] === "number" ) source[key] = { value: source[key] || null, mod: 0 };
+    for (const key of ["armor", "ward"]) {
+      if (typeof source[key] === "number") source[key] = { value: source[key] || null, mod: 0 };
     }
     return super.migrateData(source);
   }
@@ -129,11 +138,15 @@ export default class ProtagonistData extends foundry.abstract.TypeDataModel {
     // from active effects and manual points (#47), capped hard at 7 (Kurzregeln 1.0, p. 23; #17). A former entered
     // value still counts until the file cleanup has moved it into the modifier, so totals are right before and after.
     const limits = CONFIG.KRISTALLPUNK.protagonist.limits;
-    for ( const attribute of Object.values(this.attributes) ) {
-      attribute.total = rules.attributeTotal({ value: attribute.value ?? 0, mod: attribute.mod, limits: limits.attribute });
+    for (const attribute of Object.values(this.attributes)) {
+      attribute.total = rules.attributeTotal({
+        value: attribute.value ?? 0,
+        mod: attribute.mod,
+        limits: limits.attribute
+      });
     }
 
-    for ( const [key, skill] of Object.entries(this.skills) ) {
+    for (const [key, skill] of Object.entries(this.skills)) {
       const { attribute } = CONFIG.KRISTALLPUNK.skills[key];
       // The skill's own points come from the modifier: active effects and manual points (#48); a former entered
       // value still counts until the file cleanup has moved it
@@ -145,7 +158,7 @@ export default class ProtagonistData extends foundry.abstract.TypeDataModel {
       });
     }
 
-    for ( const [domain, stamina] of Object.entries(this.stamina) ) {
+    for (const [domain, stamina] of Object.entries(this.stamina)) {
       stamina.max = this.#staminaMax(domain);
     }
 
@@ -160,10 +173,11 @@ export default class ProtagonistData extends foundry.abstract.TypeDataModel {
 
     // Armor and ward: the highest of the equipped pieces of the domain (#49). A former entered value still counts
     // as a piece until the file cleanup has turned it into one.
-    for ( const [domain, { protection }] of Object.entries(CONFIG.KRISTALLPUNK.domains) ) {
+    for (const [domain, { protection }] of Object.entries(CONFIG.KRISTALLPUNK.domains)) {
       const value = this[protection];
-      const pieces = this.parent.itemTypes.protection
-        .filter(item => item.system.equipped && (item.system.domain === domain));
+      const pieces = this.parent.itemTypes.protection.filter(
+        item => item.system.equipped && item.system.domain === domain
+      );
       value.pieces = pieces;
       value.total = rules.protection({
         values: [...pieces.map(item => item.system.value), ...(value.value ? [value.value] : [])],
@@ -180,10 +194,10 @@ export default class ProtagonistData extends foundry.abstract.TypeDataModel {
    * @override
    */
   async _preCreate(data, options, user) {
-    if ( (await super._preCreate(data, options, user)) === false ) return false;
+    if ((await super._preCreate(data, options, user)) === false) return false;
     const changes = {};
-    for ( const domain of Object.keys(this.stamina) ) {
-      if ( data.system?.stamina?.[domain]?.value === undefined ) {
+    for (const domain of Object.keys(this.stamina)) {
+      if (data.system?.stamina?.[domain]?.value === undefined) {
         changes[`system.stamina.${domain}.value`] = Math.max(0, this.#staminaMax(domain));
       }
     }
@@ -194,8 +208,8 @@ export default class ProtagonistData extends foundry.abstract.TypeDataModel {
       disposition: CONST.TOKEN_DISPOSITIONS.FRIENDLY,
       displayBars: CONST.TOKEN_DISPLAY_MODES.OWNER
     };
-    for ( const [key, value] of Object.entries(tokenDefaults) ) {
-      if ( data.prototypeToken?.[key] === undefined ) changes[`prototypeToken.${key}`] = value;
+    for (const [key, value] of Object.entries(tokenDefaults)) {
+      if (data.prototypeToken?.[key] === undefined) changes[`prototypeToken.${key}`] = value;
     }
 
     this.parent.updateSource(changes);

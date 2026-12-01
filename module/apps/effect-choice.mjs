@@ -16,7 +16,7 @@ const KEY = "choice";
  */
 export function choiceGroup(effect) {
   const group = foundry.utils.getProperty(effect, `flags.${SCOPE}.${KEY}`);
-  return (typeof group === "string") && group.trim() ? group.trim() : null;
+  return typeof group === "string" && group.trim() ? group.trim() : null;
 }
 
 /**
@@ -26,13 +26,13 @@ export function choiceGroup(effect) {
  */
 function choiceGroups(effects) {
   const groups = new Map();
-  for ( const effect of effects ) {
+  for (const effect of effects) {
     const group = choiceGroup(effect);
-    if ( !group ) continue;
-    if ( !groups.has(group) ) groups.set(group, []);
+    if (!group) continue;
+    if (!groups.has(group)) groups.set(group, []);
     groups.get(group).push(effect);
   }
-  for ( const [group, list] of groups ) if ( list.length < 2 ) groups.delete(group);
+  for (const [group, list] of groups) if (list.length < 2) groups.delete(group);
   return groups;
 }
 
@@ -47,25 +47,27 @@ function choiceGroups(effects) {
 export async function resolveEffectChoices(item, preset = {}) {
   const effects = item._source.effects ?? [];
   const groups = choiceGroups(effects);
-  if ( !groups.size ) return true;
+  if (!groups.size) return true;
 
   const chosen = { ...preset };
   const open = [...groups].filter(([group, list]) => !list.some(effect => effect._id === chosen[group]));
-  if ( open.length ) {
+  if (open.length) {
     const answer = await askChoices(item, open);
-    if ( !answer ) return false;
+    if (!answer) return false;
     Object.assign(chosen, answer);
   }
 
-  const kept = effects.filter(effect => {
-    const group = choiceGroup(effect);
-    return !groups.has(group) || (effect._id === chosen[group]);
-  }).map(effect => {
-    if ( !choiceGroup(effect) ) return effect;
-    const copy = foundry.utils.deepClone(effect);
-    delete copy.flags[SCOPE][KEY];
-    return copy;
-  });
+  const kept = effects
+    .filter(effect => {
+      const group = choiceGroup(effect);
+      return !groups.has(group) || effect._id === chosen[group];
+    })
+    .map(effect => {
+      if (!choiceGroup(effect)) return effect;
+      const copy = foundry.utils.deepClone(effect);
+      delete copy.flags[SCOPE][KEY];
+      return copy;
+    });
   // Not recursive: otherwise Foundry merges the effects by id and keeps the ones left out
   item.updateSource({ effects: kept }, { recursive: false });
   return true;
@@ -80,7 +82,10 @@ export async function resolveEffectChoices(item, preset = {}) {
 async function askChoices(item, groups) {
   const answer = await askChoice({
     item,
-    groups: groups.map(([group, effects]) => ({ label: group, options: effects.map(effect => ({ id: effect._id, label: effect.name })) }))
+    groups: groups.map(([group, effects]) => ({
+      label: group,
+      options: effects.map(effect => ({ id: effect._id, label: effect.name }))
+    }))
   });
   return answer && Object.fromEntries(groups.map(([group], index) => [group, answer[index]]));
 }
@@ -96,17 +101,28 @@ async function askChoices(item, groups) {
  */
 export async function askChoice({ item, groups, hint = "KRISTALLPUNK.EffectChoice.Hint" }) {
   const { escapeHTML } = foundry.utils;
-  const fieldsets = groups.map(({ label, options }, index) => `
+  const fieldsets = groups
+    .map(
+      ({ label, options }, index) => `
     <fieldset>
       <legend>${escapeHTML(label)}</legend>
-      ${options.map((option, i) => `
+      ${options
+        .map(
+          (option, i) => `
         <label class="checkbox">
           <input type="radio" name="group${index}" value="${escapeHTML(option.id)}" ${i === 0 ? "checked" : ""}>
           ${escapeHTML(option.label)}
-        </label>`).join("")}
-    </fieldset>`).join("");
+        </label>`
+        )
+        .join("")}
+    </fieldset>`
+    )
+    .join("");
   const result = await foundry.applications.api.DialogV2.prompt({
-    window: { title: game.i18n.format("KRISTALLPUNK.EffectChoice.Title", { item: item.name }), icon: "fa-solid fa-list-check" },
+    window: {
+      title: game.i18n.format("KRISTALLPUNK.EffectChoice.Title", { item: item.name }),
+      icon: "fa-solid fa-list-check"
+    },
     classes: ["kristallpunk", "effect-choice"],
     content: `<p>${escapeHTML(game.i18n.format(hint, { item: item.name }))}</p>${fieldsets}`,
     ok: {
@@ -129,7 +145,7 @@ export async function askChoice({ item, groups, hint = "KRISTALLPUNK.EffectChoic
 export function registerEffectChoiceHooks() {
   Hooks.on("renderActiveEffectConfig", (app, element) => {
     const details = element.querySelector('.tab[data-tab="details"]');
-    if ( !details || details.querySelector(".kristallpunk-choice") ) return;
+    if (!details || details.querySelector(".kristallpunk-choice")) return;
     const group = document.createElement("div");
     group.className = "form-group kristallpunk-choice";
     const label = game.i18n.localize("KRISTALLPUNK.EffectChoice.Group");

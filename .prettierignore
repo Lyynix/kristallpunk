@@ -8,3 +8,6 @@ packs/_source/
 
 # Markdown is written by hand
 *.md
+
+# Prettier would expand the short one-line rules
+*.css

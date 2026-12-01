@@ -35,7 +35,7 @@ function entered(actor) {
  * @returns {boolean}
  */
 export function needs(actor) {
-  return (actor.type === "protagonist") && (entered(actor).length > 0);
+  return actor.type === "protagonist" && entered(actor).length > 0;
 }
 
 /**
@@ -44,12 +44,20 @@ export function needs(actor) {
  * @returns {{text: string, details: string}[]}
  */
 export function preview(actor) {
-  return [{
-    text: game.i18n.localize("KRISTALLPUNK.Cleanup.Skills"),
-    details: entered(actor).filter(({ value }) => value).map(({ key, value }) => game.i18n.format(
-      "KRISTALLPUNK.Cleanup.AttributeValue", { attribute: game.i18n.localize(CONFIG.KRISTALLPUNK.skills[key].label), value }
-    )).join(", ")
-  }];
+  return [
+    {
+      text: game.i18n.localize("KRISTALLPUNK.Cleanup.Skills"),
+      details: entered(actor)
+        .filter(({ value }) => value)
+        .map(({ key, value }) =>
+          game.i18n.format("KRISTALLPUNK.Cleanup.AttributeValue", {
+            attribute: game.i18n.localize(CONFIG.KRISTALLPUNK.skills[key].label),
+            value
+          })
+        )
+        .join(", ")
+    }
+  ];
 }
 
 /**
@@ -59,7 +67,7 @@ export function preview(actor) {
  */
 export async function migrate(actor) {
   const update = {};
-  for ( const { key, value, mod } of entered(actor) ) {
+  for (const { key, value, mod } of entered(actor)) {
     update[`system.skills.${key}.mod`] = mod + value;
     update[`system.skills.${key}.value`] = null;
   }

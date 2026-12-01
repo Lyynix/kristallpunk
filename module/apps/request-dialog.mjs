@@ -38,11 +38,12 @@ export function requestFigures(list) {
   const players = game.users.filter(user => !user.isGM);
   const assignedTo = actor => players.filter(user => user.character === actor).map(user => user.name);
   let actors;
-  if ( list === "assigned" ) {
+  if (list === "assigned") {
     actors = new Set(players.map(user => user.character).filter(actor => TYPES.includes(actor?.type)));
   } else {
-    actors = game.actors.filter(actor => TYPES.includes(actor.type)
-      && players.some(user => actor.testUserPermission(user, "OWNER")));
+    actors = game.actors.filter(
+      actor => TYPES.includes(actor.type) && players.some(user => actor.testUserPermission(user, "OWNER"))
+    );
   }
   return [...actors]
     .map(actor => ({ actor, players: assignedTo(actor) }))
@@ -62,7 +63,7 @@ export function defaultRequestSelection() {
   const targets = [...game.user.targets]
     .map(token => game.actors.get(token.document.actorId)?.uuid)
     .filter(uuid => owned.has(uuid));
-  if ( targets.length ) {
+  if (targets.length) {
     return { list: targets.every(uuid => assigned.has(uuid)) ? "assigned" : "owned", uuids: [...new Set(targets)] };
   }
   return { list: "assigned", uuids: [...assigned] };
@@ -89,7 +90,11 @@ export default class RequestDialog extends HandlebarsApplicationMixin(Applicatio
     super(options);
     this.#label = label;
     this.#state = {
-      list, selected: new Set(uuids), grade, modifiers: modifiers.map(modifier => ({ ...modifier })), visibility
+      list,
+      selected: new Set(uuids),
+      grade,
+      modifiers: modifiers.map(modifier => ({ ...modifier })),
+      visibility
     };
     this.#resolve = resolve;
   }
@@ -136,17 +141,29 @@ export default class RequestDialog extends HandlebarsApplicationMixin(Applicatio
     const { list, selected, grade, modifiers, visibility } = this.#state;
     return {
       rootId: this.id,
-      lists: FIGURE_LISTS.map(key => ({ key, label: `KRISTALLPUNK.Request.Dialog.List.${key}`, checked: key === list })),
+      lists: FIGURE_LISTS.map(key => ({
+        key,
+        label: `KRISTALLPUNK.Request.Dialog.List.${key}`,
+        checked: key === list
+      })),
       figures: requestFigures(list).map(({ actor, players }) => ({
-        uuid: actor.uuid, name: actor.name, img: actor.img, players: players.join(", "), checked: selected.has(actor.uuid)
+        uuid: actor.uuid,
+        name: actor.name,
+        img: actor.img,
+        players: players.join(", "),
+        checked: selected.has(actor.uuid)
       })),
       grades: Object.entries(CONFIG.KRISTALLPUNK.checkGrades).map(([key, { label }]) => ({
-        key, label, checked: key === grade
+        key,
+        label,
+        checked: key === grade
       })),
       modifiers: prepareModifierRows(modifiers),
       modifierTypes: MODIFIER_TYPES,
       visibility,
-      visibilities: Object.fromEntries(Object.keys(VISIBILITIES).map(key => [key, `KRISTALLPUNK.Request.Visibility.${key}`])),
+      visibilities: Object.fromEntries(
+        Object.keys(VISIBILITIES).map(key => [key, `KRISTALLPUNK.Request.Visibility.${key}`])
+      ),
       buttons: [{ type: "submit", icon: "fa-solid fa-dice", label: "KRISTALLPUNK.Request.Dialog.Submit" }]
     };
   }
@@ -167,7 +184,7 @@ export default class RequestDialog extends HandlebarsApplicationMixin(Applicatio
     const data = foundry.utils.expandObject(new foundry.applications.ux.FormDataExtended(this.element).object);
     const shown = new Set(requestFigures(this.#state.list).map(({ actor }) => actor.uuid));
     const selected = new Set([...this.#state.selected].filter(uuid => !shown.has(uuid)));
-    for ( const uuid of this.#checkedFigures() ) selected.add(uuid);
+    for (const uuid of this.#checkedFigures()) selected.add(uuid);
     this.#state = {
       list: data.list ?? this.#state.list,
       selected,
@@ -183,7 +200,7 @@ export default class RequestDialog extends HandlebarsApplicationMixin(Applicatio
    */
   _onChangeForm(formConfig, event) {
     super._onChangeForm(formConfig, event);
-    if ( event.target?.name !== "list" ) return;
+    if (event.target?.name !== "list") return;
     this.#readForm();
     this.render({ parts: ["form"] });
   }
@@ -238,7 +255,7 @@ export default class RequestDialog extends HandlebarsApplicationMixin(Applicatio
    */
   static async #onSubmit() {
     const uuids = this.#checkedFigures();
-    if ( !uuids.length ) {
+    if (!uuids.length) {
       ui.notifications.warn("KRISTALLPUNK.Request.Warning.NoFigures", { localize: true });
       return;
     }

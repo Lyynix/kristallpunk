@@ -42,10 +42,12 @@ export function prepareItemList(actor, type, { label, detailLabel, detail, warni
     equippable,
     label: label ? game.i18n.localize(label) : typeLabel,
     // Types with a picker add an existing item or create one; others only create
-    createHint: game.i18n.format(type in PICKER_PACKS ? "KRISTALLPUNK.Items.Add" : "KRISTALLPUNK.Items.Create", { type: typeLabel }),
+    createHint: game.i18n.format(type in PICKER_PACKS ? "KRISTALLPUNK.Items.Add" : "KRISTALLPUNK.Items.Create", {
+      type: typeLabel
+    }),
     detailLabel: detailLabel ? game.i18n.localize(detailLabel) : null,
     items: actor.itemTypes[type]
-      .filter(item => !domain || (item.system.domain === domain))
+      .filter(item => !domain || item.system.domain === domain)
       .toSorted((a, b) => a.sort - b.sort)
       .map(item => ({
         id: item.id,
@@ -54,10 +56,12 @@ export function prepareItemList(actor, type, { label, detailLabel, detail, warni
         automation: item.system.automationInfo ?? null,
         detail: detail ? detail(item) : null,
         warning: warning ? warning(item) : null,
-        equip: equippable ? {
-          equipped: item.system.equipped,
-          hint: game.i18n.localize(`KRISTALLPUNK.Items.${item.system.equipped ? "Unequip" : "Equip"}`)
-        } : null
+        equip: equippable
+          ? {
+              equipped: item.system.equipped,
+              hint: game.i18n.localize(`KRISTALLPUNK.Items.${item.system.equipped ? "Unequip" : "Equip"}`)
+            }
+          : null
       }))
   };
 }
@@ -87,13 +91,15 @@ export const ITEM_ACTIONS = {
    */
   async createItem(event, target) {
     const { type, domain } = target.dataset;
-    if ( (type in PICKER_PACKS) && ((await pickItem(this.actor, type, target, { domain })) !== "created") ) return;
-    const [item] = await this.actor.createEmbeddedDocuments("Item", [{
-      name: game.i18n.format("KRISTALLPUNK.Items.New", { type: game.i18n.localize(CONFIG.Item.typeLabels[type]) }),
-      type,
-      // A list of one domain creates items of that domain (#49)
-      ...(domain ? { system: { domain } } : {})
-    }]);
+    if (type in PICKER_PACKS && (await pickItem(this.actor, type, target, { domain })) !== "created") return;
+    const [item] = await this.actor.createEmbeddedDocuments("Item", [
+      {
+        name: game.i18n.format("KRISTALLPUNK.Items.New", { type: game.i18n.localize(CONFIG.Item.typeLabels[type]) }),
+        type,
+        // A list of one domain creates items of that domain (#49)
+        ...(domain ? { system: { domain } } : {})
+      }
+    ]);
     item?.sheet.render({ force: true });
   },
 
@@ -125,6 +131,6 @@ export const ITEM_ACTIONS = {
    */
   async toggleEquipped(event, target) {
     const item = itemOf(this.actor, target);
-    if ( item ) await item.update({ "system.equipped": !item.system.equipped });
+    if (item) await item.update({ "system.equipped": !item.system.equipped });
   }
 };

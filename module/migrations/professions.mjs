@@ -36,7 +36,7 @@ function textOf(actor) {
  * @returns {boolean}
  */
 export function needs(actor) {
-  return (actor.type === "protagonist") && !!textOf(actor);
+  return actor.type === "protagonist" && !!textOf(actor);
 }
 
 /**
@@ -61,7 +61,7 @@ export async function prepare() {
 function planFor(actor, { templates, names }) {
   const text = textOf(actor);
   const match = matchProfessionText(text, names);
-  const template = (type, name) => (name ? templates[type].get(name.toLowerCase())?.[0] ?? null : null);
+  const template = (type, name) => (name ? (templates[type].get(name.toLowerCase())?.[0] ?? null) : null);
   const profession = actor.itemTypes.profession.length ? null : template("profession", match.profession);
   const calling = actor.itemTypes.calling.length ? null : template("calling", match.calling);
   // Kept in the background if the text names nothing that was found, or several professions
@@ -78,25 +78,30 @@ function planFor(actor, { templates, names }) {
 export function preview(actor, context) {
   const { escapeHTML } = foundry.utils;
   const plan = planFor(actor, context);
-  const describe = template => escapeHTML(`${template.entry.name}${template.inSystemPack ? "" : ` (${template.source})`}`);
+  const describe = template =>
+    escapeHTML(`${template.entry.name}${template.inSystemPack ? "" : ` (${template.source})`}`);
   const lines = [];
   const found = [plan.calling, plan.profession].filter(Boolean);
-  if ( found.length ) lines.push({
-    text: game.i18n.format("KRISTALLPUNK.Cleanup.Profession", { text: plan.text }),
-    details: found.map(describe).join("<br>")
-  });
-  if ( plan.candidates.length ) lines.push({
-    text: game.i18n.format("KRISTALLPUNK.Cleanup.ProfessionAmbiguous", { text: plan.text }),
-    details: plan.candidates.map(escapeHTML).join("<br>"),
-    warning: true
-  });
-  else if ( plan.keep ) lines.push({
-    text: game.i18n.format("KRISTALLPUNK.Cleanup.ProfessionUnknown", { text: plan.text }),
-    warning: true
-  });
-  if ( !found.length && !plan.keep ) lines.push({
-    text: game.i18n.format("KRISTALLPUNK.Cleanup.ProfessionPresent", { text: plan.text })
-  });
+  if (found.length)
+    lines.push({
+      text: game.i18n.format("KRISTALLPUNK.Cleanup.Profession", { text: plan.text }),
+      details: found.map(describe).join("<br>")
+    });
+  if (plan.candidates.length)
+    lines.push({
+      text: game.i18n.format("KRISTALLPUNK.Cleanup.ProfessionAmbiguous", { text: plan.text }),
+      details: plan.candidates.map(escapeHTML).join("<br>"),
+      warning: true
+    });
+  else if (plan.keep)
+    lines.push({
+      text: game.i18n.format("KRISTALLPUNK.Cleanup.ProfessionUnknown", { text: plan.text }),
+      warning: true
+    });
+  if (!found.length && !plan.keep)
+    lines.push({
+      text: game.i18n.format("KRISTALLPUNK.Cleanup.ProfessionPresent", { text: plan.text })
+    });
   return lines;
 }
 
@@ -118,51 +123,59 @@ export async function migrate(actor, context) {
   // The profession, without bringing anything along itself
   let profession = null;
   const professionData = await fromTemplate(plan.profession);
-  if ( professionData ) {
-    [profession] = await actor.createEmbeddedDocuments("Item", [professionData], { kristallpunk: { bringAlong: false } });
-    if ( profession ) created.push(profession);
+  if (professionData) {
+    [profession] = await actor.createEmbeddedDocuments("Item", [professionData], {
+      kristallpunk: { bringAlong: false }
+    });
+    if (profession) created.push(profession);
   }
 
   // The calling: named in the text, or the profession's, then brought by it
-  if ( !actor.itemTypes.calling.length ) {
+  if (!actor.itemTypes.calling.length) {
     let callingData = await fromTemplate(plan.calling);
     let grantedBy = null;
-    if ( !callingData && profession?.system.calling ) {
+    if (!callingData && profession?.system.calling) {
       const source = await fromUuid(profession.system.calling);
-      if ( source ) callingData = game.items.fromCompendium(source, { clearFolder: true, keepId: false });
+      if (source) callingData = game.items.fromCompendium(source, { clearFolder: true, keepId: false });
       grantedBy = profession.id;
     }
-    if ( callingData ) {
-      if ( grantedBy ) foundry.utils.setProperty(callingData, "flags.kristallpunk.grantedBy", grantedBy);
+    if (callingData) {
+      if (grantedBy) foundry.utils.setProperty(callingData, "flags.kristallpunk.grantedBy", grantedBy);
       const [calling] = await actor.createEmbeddedDocuments("Item", [callingData]);
-      if ( calling ) created.push(calling);
+      if (calling) created.push(calling);
     }
   }
 
   // The figure's competences that fit the profession's places count as brought by it
-  if ( profession ) {
+  if (profession) {
     const names = new Set();
-    for ( const slot of profession.system.competenceSlots ) {
-      for ( const uuid of slot.options ) {
+    for (const slot of profession.system.competenceSlots) {
+      for (const uuid of slot.options) {
         const name = (await fromUuid(uuid))?.name;
-        if ( name ) names.add(name.toLowerCase());
+        if (name) names.add(name.toLowerCase());
       }
     }
-    const fitting = actor.itemTypes.competence.filter(item => names.has(item.name.toLowerCase())
-      && !item.getFlag("kristallpunk", "grantedBy"));
-    if ( fitting.length ) await actor.updateEmbeddedDocuments("Item", fitting.map(item => ({
-      _id: item.id, "flags.kristallpunk.grantedBy": profession.id
-    })));
+    const fitting = actor.itemTypes.competence.filter(
+      item => names.has(item.name.toLowerCase()) && !item.getFlag("kristallpunk", "grantedBy")
+    );
+    if (fitting.length)
+      await actor.updateEmbeddedDocuments(
+        "Item",
+        fitting.map(item => ({
+          _id: item.id,
+          "flags.kristallpunk.grantedBy": profession.id
+        }))
+      );
   }
 
   // The points the new items give, out of the manual points
   const points = { attributes: {}, skills: {} };
-  for ( const item of created ) {
-    for ( const effect of item.effects ) {
-      for ( const change of effect.system.changes ) {
+  for (const item of created) {
+    for (const effect of item.effects) {
+      for (const change of effect.system.changes) {
         const match = change.key.match(/^system\.(attributes|skills)\.(\w+)\.mod$/);
         const value = Number(change.value);
-        if ( !match || (change.type !== "add") || !Number.isFinite(value) ) continue;
+        if (!match || change.type !== "add" || !Number.isFinite(value)) continue;
         points[match[1]][match[2]] = (points[match[1]][match[2]] ?? 0) + value;
       }
     }
@@ -170,13 +183,13 @@ export async function migrate(actor, context) {
   const stored = actor._source.system;
   const update = { "system.profession": "" };
   const short = [];
-  for ( const group of ["attributes", "skills"] ) {
-    for ( const [key, value] of Object.entries(points[group]) ) {
-      if ( !stored[group][key] || !value ) continue;
+  for (const group of ["attributes", "skills"]) {
+    for (const [key, value] of Object.entries(points[group])) {
+      if (!stored[group][key] || !value) continue;
       const mod = stored[group][key].mod ?? 0;
       // Not below 0, unless it was below already
       const result = Math.max(mod - value, Math.min(mod, 0));
-      if ( result !== mod - value ) {
+      if (result !== mod - value) {
         const config = CONFIG.KRISTALLPUNK[group][key];
         short.push(`${game.i18n.localize(config?.label ?? key)} ${result - (mod - value)}`);
       }
@@ -185,14 +198,18 @@ export async function migrate(actor, context) {
   }
 
   // An unclear text is kept in the background
-  if ( plan.keep ) {
+  if (plan.keep) {
     const label = game.i18n.localize("KRISTALLPUNK.Cleanup.ProfessionKept");
     const note = `<p><strong>${foundry.utils.escapeHTML(label)}</strong> ${foundry.utils.escapeHTML(plan.text)}</p>`;
     update["system.background"] = `${stored.background ?? ""}${note}`;
   }
   await actor.update(update);
 
-  if ( short.length ) ui.notifications.warn(game.i18n.format("KRISTALLPUNK.Cleanup.ProfessionShort", {
-    actor: actor.name, points: short.join(", ")
-  }));
+  if (short.length)
+    ui.notifications.warn(
+      game.i18n.format("KRISTALLPUNK.Cleanup.ProfessionShort", {
+        actor: actor.name,
+        points: short.join(", ")
+      })
+    );
 }

@@ -16,11 +16,13 @@ export const version = 6;
  */
 function entered(actor) {
   const source = actor.isToken ? actor.token.delta?._source.system : actor._source.system;
-  return Object.entries(CONFIG.KRISTALLPUNK.domains).map(([domain, { protection: key }]) => {
-    const stored = source?.[key];
-    const value = typeof stored === "number" ? stored : (stored?.value ?? null);
-    return { domain, key, value };
-  }).filter(({ value }) => value !== null);
+  return Object.entries(CONFIG.KRISTALLPUNK.domains)
+    .map(([domain, { protection: key }]) => {
+      const stored = source?.[key];
+      const value = typeof stored === "number" ? stored : (stored?.value ?? null);
+      return { domain, key, value };
+    })
+    .filter(({ value }) => value !== null);
 }
 
 /**
@@ -29,7 +31,7 @@ function entered(actor) {
  * @returns {boolean}
  */
 export function needs(actor) {
-  return (actor.type === "protagonist") && (entered(actor).length > 0);
+  return actor.type === "protagonist" && entered(actor).length > 0;
 }
 
 /**
@@ -48,13 +50,20 @@ function labelOf(key) {
  */
 export function preview(actor) {
   const items = entered(actor).filter(({ value }) => value > 0);
-  if ( !items.length ) return [{ text: game.i18n.localize("KRISTALLPUNK.Cleanup.ProtectionEmpty") }];
-  return [{
-    text: game.i18n.format("KRISTALLPUNK.Cleanup.Protection", { count: items.length }),
-    details: items.map(({ key, value }) => game.i18n.format("KRISTALLPUNK.Cleanup.AttributeValue", {
-      attribute: labelOf(key), value
-    })).join(", ")
-  }];
+  if (!items.length) return [{ text: game.i18n.localize("KRISTALLPUNK.Cleanup.ProtectionEmpty") }];
+  return [
+    {
+      text: game.i18n.format("KRISTALLPUNK.Cleanup.Protection", { count: items.length }),
+      details: items
+        .map(({ key, value }) =>
+          game.i18n.format("KRISTALLPUNK.Cleanup.AttributeValue", {
+            attribute: labelOf(key),
+            value
+          })
+        )
+        .join(", ")
+    }
+  ];
 }
 
 /**
@@ -64,13 +73,15 @@ export function preview(actor) {
  */
 export async function migrate(actor) {
   const values = entered(actor);
-  const items = values.filter(({ value }) => value > 0).map(({ domain, key, value }) => ({
-    name: game.i18n.format("KRISTALLPUNK.Cleanup.ProtectionItem", { label: labelOf(key) }),
-    type: "protection",
-    system: { domain, rating: value, wear: 0, equipped: true }
-  }));
-  if ( items.length ) await actor.createEmbeddedDocuments("Item", items);
+  const items = values
+    .filter(({ value }) => value > 0)
+    .map(({ domain, key, value }) => ({
+      name: game.i18n.format("KRISTALLPUNK.Cleanup.ProtectionItem", { label: labelOf(key) }),
+      type: "protection",
+      system: { domain, rating: value, wear: 0, equipped: true }
+    }));
+  if (items.length) await actor.createEmbeddedDocuments("Item", items);
   const update = {};
-  for ( const { key } of values ) update[`system.${key}.value`] = null;
+  for (const { key } of values) update[`system.${key}.value`] = null;
   await actor.update(update);
 }

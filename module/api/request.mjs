@@ -21,28 +21,37 @@ import RequestDialog, { defaultRequestSelection, requestFigures, VISIBILITIES } 
  * @returns {Promise<ChatMessage|null>}  null if nothing was requested.
  */
 export async function requestCheck(key, options = {}) {
-  if ( !game.user.isGM ) {
+  if (!game.user.isGM) {
     ui.notifications.warn("KRISTALLPUNK.Request.Warning.GMOnly", { localize: true });
     return null;
   }
   const { skills, derived } = CONFIG.KRISTALLPUNK;
   const entry = skills[key] ?? derived[key];
-  if ( !entry ) throw new Error(`Unknown check ${key}`);
+  if (!entry) throw new Error(`Unknown check ${key}`);
   let { grade = "daring", modifiers = [], visibility = "public", dialog = true } = options;
-  if ( !(visibility in VISIBILITIES) ) throw new Error(`Unknown visibility ${visibility}`);
+  if (!(visibility in VISIBILITIES)) throw new Error(`Unknown visibility ${visibility}`);
 
   const preset = defaultRequestSelection();
-  let uuids = options.actors ? options.actors.map(actor => (typeof actor === "string" ? actor : actor.uuid)) : preset.uuids;
-  if ( dialog ) {
+  let uuids = options.actors
+    ? options.actors.map(actor => (typeof actor === "string" ? actor : actor.uuid))
+    : preset.uuids;
+  if (dialog) {
     // Given figures that are only in the list of owned figures switch the dialog to that list
     const assigned = new Set(requestFigures("assigned").map(({ actor }) => actor.uuid));
     const list = options.actors ? (uuids.every(uuid => assigned.has(uuid)) ? "assigned" : "owned") : preset.list;
-    const choice = await RequestDialog.wait({ label: game.i18n.localize(entry.label), list, uuids, grade, modifiers, visibility });
-    if ( !choice ) return null;
+    const choice = await RequestDialog.wait({
+      label: game.i18n.localize(entry.label),
+      list,
+      uuids,
+      grade,
+      modifiers,
+      visibility
+    });
+    if (!choice) return null;
     ({ uuids, grade, modifiers, visibility } = choice);
   }
   uuids = [...new Set(uuids)];
-  if ( !uuids.length ) {
+  if (!uuids.length) {
     ui.notifications.warn("KRISTALLPUNK.Request.Warning.NoFigures", { localize: true });
     return null;
   }
@@ -51,11 +60,14 @@ export async function requestCheck(key, options = {}) {
     type: "checkRequest",
     speaker: ChatMessage.implementation.getSpeaker({ user: game.user }),
     system: {
-      check: key, grade, figures: uuids, visibility,
+      check: key,
+      grade,
+      figures: uuids,
+      visibility,
       modifiers: modifiers.map(({ value, label = "" }) => ({ value, label }))
     }
   };
-  if ( VISIBILITIES[visibility].whisper ) data.whisper = involvedUsers(uuids);
+  if (VISIBILITIES[visibility].whisper) data.whisper = involvedUsers(uuids);
   return ChatMessage.implementation.create(data);
 }
 

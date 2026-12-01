@@ -21,12 +21,12 @@ const TYPES = ["protagonist"];
 export function currentFigure() {
   const ready = !!canvas?.ready;
   const selected = ready ? canvas.tokens.controlled.at(-1) : null;
-  if ( selected ) {
+  if (selected) {
     const actor = selected.actor;
     return TYPES.includes(actor?.type) ? { actor, token: selected } : { actor: null, token: null };
   }
   const actor = game.user.character;
-  if ( !TYPES.includes(actor?.type) ) return { actor: null, token: null };
+  if (!TYPES.includes(actor?.type)) return { actor: null, token: null };
   const token = ready ? (actor.getActiveTokens(true)[0] ?? null) : null;
   return { actor, token };
 }
@@ -41,7 +41,7 @@ export function currentFigure() {
  */
 export function prepareTokenHotbar() {
   const { actor, token } = currentFigure();
-  if ( !actor ) return null;
+  if (!actor) return null;
   return {
     actor,
     editable: actor.isOwner,
@@ -64,7 +64,7 @@ export function prepareTokenHotbar() {
  */
 function figureImage(actor, token) {
   const src = token?.document.texture.src;
-  return (src && (src !== CONST.DEFAULT_TOKEN)) ? src : actor.img;
+  return src && src !== CONST.DEFAULT_TOKEN ? src : actor.img;
 }
 
 /** Template path of the checks, shared by the character mode and the GM mode (#33). */
@@ -91,8 +91,8 @@ export function prepareChecks(actor) {
     label = game.i18n.localize(label);
     const request = requests.get(key)?.system.requestId ?? null;
     let tooltip = `${label} · ${hint}`;
-    if ( request ) tooltip = `${label} ${value} · ${requestedHint}`;
-    else if ( actor ) tooltip = `${label} ${value} · ${hint}`;
+    if (request) tooltip = `${label} ${value} · ${requestedHint}`;
+    else if (actor) tooltip = `${label} ${value} · ${hint}`;
     return { key, label, value, tooltip, request };
   };
   const groups = Object.entries(domains).map(([domain, { label }]) => ({
@@ -105,10 +105,12 @@ export function prepareChecks(actor) {
   groups.push({
     key: "derived",
     label: game.i18n.localize("KRISTALLPUNK.Hotbar.Derived"),
-    entries: Object.entries(derived).map(([key, value]) => entry(key, value.label, actor?.system.derived[key].value ?? null))
+    entries: Object.entries(derived).map(([key, value]) =>
+      entry(key, value.label, actor?.system.derived[key].value ?? null)
+    )
   });
   const restRows = groups.at(-1).entries.length;
-  for ( const group of groups ) {
+  for (const group of groups) {
     group.rows = group.entries.length;
     group.more = group.rows > restRows;
   }
@@ -150,31 +152,31 @@ function prepareStatusSummary(actor) {
  */
 export function registerTokenHotbarHooks() {
   const refresh = foundry.utils.debounce(() => {
-    if ( ui.hotbar?.rendered ) ui.hotbar.render();
+    if (ui.hotbar?.rendered) ui.hotbar.render();
   }, 50);
   const shows = document => {
     const { actor, token } = currentFigure();
-    if ( !actor || !document ) return false;
-    return (document.uuid === actor.uuid) || (!!token && (document.id === token.id));
+    if (!actor || !document) return false;
+    return document.uuid === actor.uuid || (!!token && document.id === token.id);
   };
 
   Hooks.on("controlToken", refresh);
   Hooks.on("canvasReady", refresh);
   Hooks.on("updateUser", (user, changes) => {
-    if ( user.isSelf && ("character" in changes) ) refresh();
+    if (user.isSelf && "character" in changes) refresh();
   });
   Hooks.on("updateActor", actor => {
-    if ( shows(actor) ) refresh();
+    if (shows(actor)) refresh();
   });
   // Unlinked tokens change their actor through the token; name and image live on the token too
   Hooks.on("updateToken", token => {
-    if ( shows(token) || shows(token.actor) ) refresh();
+    if (shows(token) || shows(token.actor)) refresh();
   });
   Hooks.on("createToken", refresh);
   Hooks.on("deleteToken", refresh);
   // Requested checks are marked (#33); a request changes when it is made, answered, posted anew or closed
   const request = message => {
-    if ( message.type === "checkRequest" ) refresh();
+    if (message.type === "checkRequest") refresh();
   };
   Hooks.on("createChatMessage", request);
   Hooks.on("updateChatMessage", request);
@@ -188,5 +190,5 @@ export function registerTokenHotbarHooks() {
  */
 export async function panToToken(tokenId) {
   const token = canvas?.ready ? canvas.tokens.get(tokenId) : null;
-  if ( token ) await canvas.animatePan({ x: token.center.x, y: token.center.y });
+  if (token) await canvas.animatePan({ x: token.center.x, y: token.center.y });
 }

@@ -87,21 +87,23 @@ export default class ProtagonistSheet extends HandlebarsApplicationMixin(ActorSh
       // Weapons (#50): skill and base damage, mind damage marked
       weaponList: prepareItemList(this.actor, "weapon", {
         detailLabel: "KRISTALLPUNK.Item.Weapon.Detail",
-        detail: item => game.i18n.format(`KRISTALLPUNK.Item.Weapon.DetailValue.${item.system.damageDomain}`, {
-          skill: game.i18n.localize(CONFIG.KRISTALLPUNK.skills[item.system.skill]?.label ?? ""),
-          damage: item.system.damage
-        })
+        detail: item =>
+          game.i18n.format(`KRISTALLPUNK.Item.Weapon.DetailValue.${item.system.damageDomain}`, {
+            skill: game.i18n.localize(CONFIG.KRISTALLPUNK.skills[item.system.skill]?.label ?? ""),
+            damage: item.system.damage
+          })
       }),
       // One list per domain: armor and ward (#49); the value shows its wear, e.g. "1 / 2"
-      protectionLists: Object.entries(CONFIG.KRISTALLPUNK.domains).map(([domain, { protection }]) => prepareItemList(
-        this.actor, "protection", {
+      protectionLists: Object.entries(CONFIG.KRISTALLPUNK.domains).map(([domain, { protection }]) =>
+        prepareItemList(this.actor, "protection", {
           domain,
           label: `KRISTALLPUNK.${protection === "armor" ? "Armor" : "Ward"}.Label`,
           detailLabel: "KRISTALLPUNK.Item.Protection.Value",
-          detail: item => (item.system.wear ? `${item.system.value} / ${item.system.rating}` : String(item.system.rating)),
+          detail: item =>
+            item.system.wear ? `${item.system.value} / ${item.system.rating}` : String(item.system.rating),
           warning: item => item.system.conflictsOn(this.actor).join(" ") || null
-        }
-      )),
+        })
+      ),
       innateTraitSlots: this.#prepareInnateTraitSlots(),
       callingSlots: this.#prepareSingleSlots("calling"),
       professionSlots: this.#prepareSingleSlots("profession"),
@@ -123,9 +125,9 @@ export default class ProtagonistSheet extends HandlebarsApplicationMixin(ActorSh
   async #enrichTexts(keys) {
     const { TextEditor } = foundry.applications.ux;
     const options = { relativeTo: this.actor, secrets: this.actor.isOwner };
-    const entries = await Promise.all(keys.map(async key => (
-      [key, await TextEditor.implementation.enrichHTML(this.actor.system[key], options)]
-    )));
+    const entries = await Promise.all(
+      keys.map(async key => [key, await TextEditor.implementation.enrichHTML(this.actor.system[key], options)])
+    );
     return Object.fromEntries(entries);
   }
 
@@ -152,7 +154,11 @@ export default class ProtagonistSheet extends HandlebarsApplicationMixin(ActorSh
             label: config.label,
             total: data.total,
             breakdown: breakdown({
-              terms: [], base: 0, mod: data.mod, parts: modifierParts(this.actor, `attributes.${key}.mod`), limits
+              terms: [],
+              base: 0,
+              mod: data.mod,
+              parts: modifierParts(this.actor, `attributes.${key}.mod`),
+              limits
             }).text,
             mod: modInput(`system.attributes.${key}.mod`, source.attributes[key].mod)
           };
@@ -204,9 +210,10 @@ export default class ProtagonistSheet extends HandlebarsApplicationMixin(ActorSh
     const attributeTerm = key => ({ label: attributeName(key), value: system.attributes[key].total });
     // Formulas use the abbreviations (as on the official sheet) so they fit on one line
     const attributeAbbr = key => game.i18n.localize(attributes[key].abbreviation);
-    const staminaMaxLabel = domain => game.i18n.format("KRISTALLPUNK.Sheet.MaxOf", {
-      label: fields.stamina.fields[domain].fields.value.label
-    });
+    const staminaMaxLabel = domain =>
+      game.i18n.format("KRISTALLPUNK.Sheet.MaxOf", {
+        label: fields.stamina.fields[domain].fields.value.label
+      });
 
     // Formula (shown in edit mode) and breakdown with the actual numbers (tooltip)
     const derivedTile = key => {
@@ -214,10 +221,12 @@ export default class ProtagonistSheet extends HandlebarsApplicationMixin(ActorSh
       const { value, mod } = system.derived[key];
       let formula;
       let terms;
-      if ( config.halfStaminaMax ) {
+      if (config.halfStaminaMax) {
         const label = staminaMaxLabel(config.domain);
         formula = game.i18n.localize("KRISTALLPUNK.Sheet.Formula.Half");
-        terms = [game.i18n.format("KRISTALLPUNK.Sheet.Breakdown.Half", { label, value: system.stamina[config.domain].max })];
+        terms = [
+          game.i18n.format("KRISTALLPUNK.Sheet.Breakdown.Half", { label, value: system.stamina[config.domain].max })
+        ];
       } else {
         formula = config.attributes.map(attributeAbbr).join(" + ");
         terms = config.attributes.map(attributeTerm);
@@ -229,7 +238,8 @@ export default class ProtagonistSheet extends HandlebarsApplicationMixin(ActorSh
         label: game.i18n.localize(config.label),
         value,
         formula,
-        breakdown: breakdown({ terms, base: value - mod, mod, parts: modifierParts(this.actor, `derived.${key}.mod`) }).text,
+        breakdown: breakdown({ terms, base: value - mod, mod, parts: modifierParts(this.actor, `derived.${key}.mod`) })
+          .text,
         mod: modInput(`system.derived.${key}.mod`, source.derived[key].mod)
       };
     };
@@ -237,21 +247,25 @@ export default class ProtagonistSheet extends HandlebarsApplicationMixin(ActorSh
     const groups = Object.entries(domains).map(([domain, { label, protection }]) => {
       const domainAttributes = Object.keys(attributes).filter(key => attributes[key].domain === domain);
       const { max, maxMod } = system.stamina[domain];
-      const tiles = [{
-        key: `stamina-${domain}`,
-        label: staminaMaxLabel(domain),
-        value: max,
-        formula: domainAttributes.map(attributeAbbr).join(" + "),
-        breakdown: breakdown({
-          terms: domainAttributes.map(attributeTerm), base: max - maxMod, mod: maxMod,
-          parts: modifierParts(this.actor, `stamina.${domain}.maxMod`)
-        }).text,
-        mod: modInput(`system.stamina.${domain}.maxMod`, source.stamina[domain].maxMod)
-      }];
-      for ( const [key, config] of Object.entries(derived) ) {
-        if ( config.domain === domain ) tiles.push(derivedTile(key));
+      const tiles = [
+        {
+          key: `stamina-${domain}`,
+          label: staminaMaxLabel(domain),
+          value: max,
+          formula: domainAttributes.map(attributeAbbr).join(" + "),
+          breakdown: breakdown({
+            terms: domainAttributes.map(attributeTerm),
+            base: max - maxMod,
+            mod: maxMod,
+            parts: modifierParts(this.actor, `stamina.${domain}.maxMod`)
+          }).text,
+          mod: modInput(`system.stamina.${domain}.maxMod`, source.stamina[domain].maxMod)
+        }
+      ];
+      for (const [key, config] of Object.entries(derived)) {
+        if (config.domain === domain) tiles.push(derivedTile(key));
       }
-      if ( protection ) tiles.push(this.#protectionTile(protection));
+      if (protection) tiles.push(this.#protectionTile(protection));
       return { key: domain, label, tiles };
     });
 
@@ -276,13 +290,15 @@ export default class ProtagonistSheet extends HandlebarsApplicationMixin(ActorSh
     const base = Math.max(0, ...values.map(({ value }) => value));
     const term = ({ label, value }) =>
       game.i18n.format("KRISTALLPUNK.Breakdown.Term", { label: escapeHTML(label), value });
-    const terms = values.length > 1
-      ? [game.i18n.format("KRISTALLPUNK.Sheet.Breakdown.Highest", { terms: values.map(term).join(", ") })]
-      : values;
+    const terms =
+      values.length > 1
+        ? [game.i18n.format("KRISTALLPUNK.Sheet.Breakdown.Highest", { terms: values.map(term).join(", ") })]
+        : values;
     const parts = modifierParts(this.actor, `${key}.mod`);
-    const text = (values.length || parts.length || mod)
-      ? breakdown({ terms, base, mod, parts, limits: { min: 0, max: Infinity } }).text
-      : game.i18n.localize(`KRISTALLPUNK.Sheet.Breakdown.NoProtection.${key}`);
+    const text =
+      values.length || parts.length || mod
+        ? breakdown({ terms, base, mod, parts, limits: { min: 0, max: Infinity } }).text
+        : game.i18n.localize(`KRISTALLPUNK.Sheet.Breakdown.NoProtection.${key}`);
     return {
       key,
       label: field.label,
@@ -305,7 +321,9 @@ export default class ProtagonistSheet extends HandlebarsApplicationMixin(ActorSh
     groups.push({
       key: "shared",
       label: "KRISTALLPUNK.Sheet.Derived",
-      tiles: Object.entries(derived).filter(([, config]) => !config.domain).map(([key]) => derivedTile(key))
+      tiles: Object.entries(derived)
+        .filter(([, config]) => !config.domain)
+        .map(([key]) => derivedTile(key))
     });
     return groups;
   }
@@ -351,9 +369,18 @@ export default class ProtagonistSheet extends HandlebarsApplicationMixin(ActorSh
   #skillBreakdown(key, data, limits) {
     const { attributes, skills } = CONFIG.KRISTALLPUNK;
     const attributeKey = skills[key].attribute;
-    const attribute = { label: game.i18n.localize(attributes[attributeKey].label), value: this.actor.system.attributes[attributeKey].total };
-    const own = breakdown({ terms: [], base: 0, mod: data.mod, parts: modifierParts(this.actor, `skills.${key}.mod`), limits });
-    if ( !own.detailed ) return breakdown({ terms: [attribute], base: attribute.value }).text;
+    const attribute = {
+      label: game.i18n.localize(attributes[attributeKey].label),
+      value: this.actor.system.attributes[attributeKey].total
+    };
+    const own = breakdown({
+      terms: [],
+      base: 0,
+      mod: data.mod,
+      parts: modifierParts(this.actor, `skills.${key}.mod`),
+      limits
+    });
+    if (!own.detailed) return breakdown({ terms: [attribute], base: attribute.value }).text;
     const sum = breakdown({ terms: [String(own.value), attribute], base: data.total }).text;
     return `${own.text}<br>${sum}`;
   }
@@ -364,11 +391,12 @@ export default class ProtagonistSheet extends HandlebarsApplicationMixin(ActorSh
    */
   _getFrameButtons(options) {
     const buttons = super._getFrameButtons(options);
-    if ( this.isEditable ) buttons.unshift({
-      icon: "fa-solid fa-lock edit-toggle",
-      label: "KRISTALLPUNK.Sheet.EditMode",
-      action: "toggleEditMode"
-    });
+    if (this.isEditable)
+      buttons.unshift({
+        icon: "fa-solid fa-lock edit-toggle",
+        label: "KRISTALLPUNK.Sheet.EditMode",
+        action: "toggleEditMode"
+      });
     return buttons;
   }
 
@@ -378,12 +406,11 @@ export default class ProtagonistSheet extends HandlebarsApplicationMixin(ActorSh
    * @override
    */
   _canRender(options) {
-    if ( !needsCleanup(this.actor) ) return super._canRender(options);
-    if ( game.user.isGM ) {
+    if (!needsCleanup(this.actor)) return super._canRender(options);
+    if (game.user.isGM) {
       ui.notifications.info("KRISTALLPUNK.Cleanup.SheetBlockedGM", { localize: true });
       FileCleanup.open();
-    }
-    else ui.notifications.warn("KRISTALLPUNK.Cleanup.SheetBlocked", { localize: true });
+    } else ui.notifications.warn("KRISTALLPUNK.Cleanup.SheetBlocked", { localize: true });
     return false;
   }
 
@@ -408,7 +435,7 @@ export default class ProtagonistSheet extends HandlebarsApplicationMixin(ActorSh
     const overview = header?.querySelector(".overview");
     const profile = header?.querySelector(".profile");
     const name = profile?.querySelector(".name");
-    if ( !overview || !name || !this.element.offsetWidth ) return;
+    if (!overview || !name || !this.element.offsetWidth) return;
 
     const gap = parseFloat(getComputedStyle(profile).rowGap) || 0;
     const portraitSize = Math.max(0, overview.offsetHeight - name.offsetHeight - gap);
@@ -420,7 +447,7 @@ export default class ProtagonistSheet extends HandlebarsApplicationMixin(ActorSh
     overview.style.width = "";
     const minWidth = Math.ceil(this.element.offsetWidth - overview.offsetWidth + overviewMin);
     this.element.style.minWidth = `${minWidth}px`;
-    if ( this.element.offsetWidth < minWidth ) this.setPosition({ width: minWidth });
+    if (this.element.offsetWidth < minWidth) this.setPosition({ width: minWidth });
   }
 
   /**
@@ -434,22 +461,25 @@ export default class ProtagonistSheet extends HandlebarsApplicationMixin(ActorSh
     const editMode = this.isEditMode;
     // Styles for play and edit mode hang off this class
     this.element.classList.toggle("edit-mode", editMode);
-    for ( const field of this.element.querySelectorAll("[data-lockable]") ) field.disabled = !editMode;
-    for ( const editor of this.element.querySelectorAll("prose-mirror[data-lockable-editor]") ) {
+    for (const field of this.element.querySelectorAll("[data-lockable]")) field.disabled = !editMode;
+    for (const editor of this.element.querySelectorAll("prose-mirror[data-lockable-editor]")) {
       // Close (and thereby save) an editor that is open while locking
-      if ( !editMode && editor.open ) editor.open = false;
+      if (!editMode && editor.open) editor.open = false;
       editor.toggleAttribute("data-locked", !editMode);
     }
 
     const portrait = this.element.querySelector(".portrait");
-    if ( portrait ) {
-      if ( editMode ) Object.assign(portrait.dataset, { action: "editImage", edit: "img" });
-      else { delete portrait.dataset.action; delete portrait.dataset.edit; }
+    if (portrait) {
+      if (editMode) Object.assign(portrait.dataset, { action: "editImage", edit: "img" });
+      else {
+        delete portrait.dataset.action;
+        delete portrait.dataset.edit;
+      }
     }
 
     // The frame is rendered once, so the toggle icon is updated here
     const toggle = this.window.header?.querySelector(".edit-toggle");
-    if ( toggle ) {
+    if (toggle) {
       toggle.classList.toggle("fa-lock", !editMode);
       toggle.classList.toggle("fa-lock-open", editMode);
       toggle.setAttribute("aria-pressed", String(editMode));
@@ -460,7 +490,7 @@ export default class ProtagonistSheet extends HandlebarsApplicationMixin(ActorSh
   async _preparePartContext(partId, context, options) {
     context = await super._preparePartContext(partId, context, options);
     // Each tab part renders its own tab descriptor
-    if ( partId in context.tabs ) context.tab = context.tabs[partId];
+    if (partId in context.tabs) context.tab = context.tabs[partId];
     return context;
   }
 

@@ -36,7 +36,10 @@ export default class CheckDialog extends HandlebarsApplicationMixin(ApplicationV
     this.#base = base;
     this.#cost = cost;
     this.#state = {
-      grade, modifiers: modifiers.map(modifier => ({ ...modifier })), helpers, messageMode,
+      grade,
+      modifiers: modifiers.map(modifier => ({ ...modifier })),
+      helpers,
+      messageMode,
       cost: cost.fields.map(({ domain, amount }) => ({ domain, amount }))
     };
     this.#resolve = resolve;
@@ -88,7 +91,9 @@ export default class CheckDialog extends HandlebarsApplicationMixin(ApplicationV
     return {
       rootId: this.id,
       grades: Object.entries(CONFIG.KRISTALLPUNK.checkGrades).map(([key, { label }]) => ({
-        key, label, checked: key === grade
+        key,
+        label,
+        checked: key === grade
       })),
       modifiers: prepareModifierRows(modifiers),
       modifierTypes: MODIFIER_TYPES,
@@ -101,9 +106,16 @@ export default class CheckDialog extends HandlebarsApplicationMixin(ApplicationV
       buttons: [
         { type: "submit", icon: "fa-solid fa-dice-d6", label: "KRISTALLPUNK.CheckDialog.Roll" },
         // GM only: preset sixes and ones in a second window (#25)
-        ...(game.user.isGM ? [{
-          type: "submit", name: "preset", icon: "fa-solid fa-dice", label: "KRISTALLPUNK.CheckDialog.Preset"
-        }] : [])
+        ...(game.user.isGM
+          ? [
+              {
+                type: "submit",
+                name: "preset",
+                icon: "fa-solid fa-dice",
+                label: "KRISTALLPUNK.CheckDialog.Preset"
+              }
+            ]
+          : [])
       ]
     };
   }
@@ -113,13 +125,19 @@ export default class CheckDialog extends HandlebarsApplicationMixin(ApplicationV
    * @returns {{fields: object[], breakdown: string, strained: boolean, unconsciousAfter: boolean}|null}
    */
   #prepareCost() {
-    if ( !this.#cost.fields.length ) return null;
-    const breakdown = this.#cost.parts.map(({ key, value }) => game.i18n.format(`KRISTALLPUNK.CheckDialog.Cost.Part.${key}`, {
-      value: key === "base" || key === "strain" ? value : `+${value}`
-    })).join(" · ");
+    if (!this.#cost.fields.length) return null;
+    const breakdown = this.#cost.parts
+      .map(({ key, value }) =>
+        game.i18n.format(`KRISTALLPUNK.CheckDialog.Cost.Part.${key}`, {
+          value: key === "base" || key === "strain" ? value : `+${value}`
+        })
+      )
+      .join(" · ");
     return {
       fields: this.#cost.fields.map(({ domain, label }) => ({
-        domain, label, amount: this.#state.cost.find(entry => entry.domain === domain)?.amount ?? 0
+        domain,
+        label,
+        amount: this.#state.cost.find(entry => entry.domain === domain)?.amount ?? 0
       })),
       breakdown,
       strained: this.#cost.strained,
@@ -135,15 +153,18 @@ export default class CheckDialog extends HandlebarsApplicationMixin(ApplicationV
     const values = this.#modifierValues();
     const pool = checkRules.pool({ base: this.#base, modifiers: values });
     const lines = [game.i18n.format("KRISTALLPUNK.CheckDialog.Preview.Base", { value: this.#base })];
-    if ( values.length ) {
+    if (values.length) {
       lines.push(game.i18n.format("KRISTALLPUNK.CheckDialog.Preview.Modifier", { value: signed(pool.modifier) }));
     }
-    if ( pool.capped ) {
-      lines.push(game.i18n.format("KRISTALLPUNK.CheckDialog.Preview.Capped", {
-        raw: signed(pool.rawModifier), value: signed(pool.modifier)
-      }));
+    if (pool.capped) {
+      lines.push(
+        game.i18n.format("KRISTALLPUNK.CheckDialog.Preview.Capped", {
+          raw: signed(pool.rawModifier),
+          value: signed(pool.modifier)
+        })
+      );
     }
-    if ( pool.minimum ) lines.push(game.i18n.localize("KRISTALLPUNK.CheckDialog.Preview.Minimum"));
+    if (pool.minimum) lines.push(game.i18n.localize("KRISTALLPUNK.CheckDialog.Preview.Minimum"));
     return { dice: pool.dice, lines };
   }
 
@@ -153,7 +174,7 @@ export default class CheckDialog extends HandlebarsApplicationMixin(ApplicationV
    */
   #modifierValues() {
     const values = this.#state.modifiers.map(modifier => modifier.value).filter(value => value !== 0);
-    for ( let i = 0; i < this.#state.helpers; i++ ) values.push(1);
+    for (let i = 0; i < this.#state.helpers; i++) values.push(1);
     return values;
   }
 
@@ -168,7 +189,8 @@ export default class CheckDialog extends HandlebarsApplicationMixin(ApplicationV
       helpers: Number(data.helpers ?? this.#state.helpers),
       messageMode: data.messageMode ?? this.#state.messageMode,
       cost: this.#state.cost.map(({ domain }) => ({
-        domain, amount: Math.max(0, Math.trunc(Number(data.cost?.[domain]) || 0))
+        domain,
+        amount: Math.max(0, Math.trunc(Number(data.cost?.[domain]) || 0))
       }))
     };
   }
@@ -235,9 +257,12 @@ export default class CheckDialog extends HandlebarsApplicationMixin(ApplicationV
     this.#readForm();
     const { grade, modifiers, helpers, messageMode, cost } = this.#state;
     this.#resolve?.({
-      grade, modifiers: modifiers.filter(modifier => modifier.value !== 0), helpers, messageMode,
+      grade,
+      modifiers: modifiers.filter(modifier => modifier.value !== 0),
+      helpers,
+      messageMode,
       cost: cost.filter(payment => payment.amount > 0),
-      preset: game.user.isGM && (event.submitter?.name === "preset")
+      preset: game.user.isGM && event.submitter?.name === "preset"
     });
     this.#resolve = null;
   }

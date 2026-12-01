@@ -20,7 +20,7 @@ export const CONVICTION_STAGES = {
  * @returns {string|null}  The key of the stage, or null if the value lies outside all ranges.
  */
 export function convictionStage(value, { stages = CONVICTION_STAGES } = {}) {
-  const match = Object.entries(stages).find(([, { min, max }]) => (value >= min) && (value <= max));
+  const match = Object.entries(stages).find(([, { min, max }]) => value >= min && value <= max);
   return match?.[0] ?? null;
 }
 
@@ -37,8 +37,8 @@ export const LIMITS = { min: -3, max: 3 };
  */
 export function rerollMode(value) {
   assertConviction(value, "value");
-  if ( value >= 1 ) return "keepSixes";
-  if ( value > LIMITS.min ) return "all";
+  if (value >= 1) return "keepSixes";
+  if (value > LIMITS.min) return "all";
   return null;
 }
 
@@ -59,21 +59,21 @@ export function rerollMode(value) {
  */
 export function consequences({ before, rerolled = false, critical = 0 }) {
   assertConviction(before, "before");
-  if ( !Number.isInteger(critical) ) throw new TypeError("critical must be an integer");
-  if ( rerolled && (rerollMode(before) === null) ) throw new RangeError(`no reroll possible at ${before}`);
+  if (!Number.isInteger(critical)) throw new TypeError("critical must be an integer");
+  if (rerolled && rerollMode(before) === null) throw new RangeError(`no reroll possible at ${before}`);
 
   let value = before;
   let clamped = false;
   const parts = [];
   const step = (key, change) => {
     const next = Math.min(LIMITS.max, Math.max(LIMITS.min, value + change));
-    if ( next !== value + change ) clamped = true;
+    if (next !== value + change) clamped = true;
     parts.push({ key, value: next - value });
     value = next;
   };
 
-  if ( rerolled ) step("reroll", -1);
-  if ( critical !== 0 ) step("shift", critical);
+  if (rerolled) step("reroll", -1);
+  if (critical !== 0) step("shift", critical);
   return { value, delta: value - before, clamped, parts };
 }
 
@@ -82,6 +82,6 @@ export function consequences({ before, rerolled = false, critical = 0 }) {
  * @param {string} name
  */
 function assertConviction(value, name) {
-  if ( !Number.isInteger(value) ) throw new TypeError(`${name} must be an integer`);
-  if ( (value < LIMITS.min) || (value > LIMITS.max) ) throw new RangeError(`${name} must lie between -3 and +3`);
+  if (!Number.isInteger(value)) throw new TypeError(`${name} must be an integer`);
+  if (value < LIMITS.min || value > LIMITS.max) throw new RangeError(`${name} must lie between -3 and +3`);
 }

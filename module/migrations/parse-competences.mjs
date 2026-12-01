@@ -18,22 +18,22 @@ const TRAILING_PARENTHESIS = /\s*\(([^()]*)\)\s*$/;
  * @returns {{name: string, skill: string|null, specification: string}[]}
  */
 export function parseCompetences(text, skills) {
-  if ( typeof text !== "string" ) return [];
+  if (typeof text !== "string") return [];
   const competences = [];
-  for ( const line of text.split(/\r?\n/) ) {
+  for (const line of text.split(/\r?\n/)) {
     let name = line.trim().replace(LIST_MARK, "").trim();
-    if ( !name ) continue;
+    if (!name) continue;
     let skill = null;
     let specification = "";
 
     let match = name.match(TRAILING_PARENTHESIS);
     const skillKey = match ? skills[match[1].trim().toLowerCase()] : undefined;
-    if ( skillKey ) {
+    if (skillKey) {
       skill = skillKey;
       name = name.slice(0, match.index);
       match = name.match(TRAILING_PARENTHESIS);
     }
-    if ( match && name.slice(0, match.index).trim() ) {
+    if (match && name.slice(0, match.index).trim()) {
       specification = match[1].trim();
       name = name.slice(0, match.index);
     }

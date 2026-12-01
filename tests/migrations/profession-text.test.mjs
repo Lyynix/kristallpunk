@@ -5,8 +5,19 @@ import { matchProfessionText } from "../../module/migrations/profession-text.mjs
 /** Names as in the compendiums (Erschaffung 1.0, p. 12–15). */
 const CALLINGS = ["Arkanist", "Galvanist", "Forscher", "Beobachter", "Streiter", "Gesellschafter"];
 const PROFESSIONS = [
-  "Arzt", "Kristallprospektorin", "Trübnis-Jägerin", "Spion", "Diebin", "Salonlöwe", "14ième", "Geistlicher",
-  "Galvanistischer Kunstschmied", "Soldatin (Infanterie)", "Soldatin (Kavallerie)", "Soldatin (Artillerie)", "Offizier"
+  "Arzt",
+  "Kristallprospektorin",
+  "Trübnis-Jägerin",
+  "Spion",
+  "Diebin",
+  "Salonlöwe",
+  "14ième",
+  "Geistlicher",
+  "Galvanistischer Kunstschmied",
+  "Soldatin (Infanterie)",
+  "Soldatin (Kavallerie)",
+  "Soldatin (Artillerie)",
+  "Offizier"
 ];
 
 const match = text => matchProfessionText(text, { callings: CALLINGS, professions: PROFESSIONS });
@@ -52,7 +63,8 @@ describe("matchProfessionText (#48)", () => {
 
   it("lists the candidates when a text fits several professions", () => {
     assert.deepEqual(match("Soldat"), {
-      calling: null, profession: null,
+      calling: null,
+      profession: null,
       candidates: ["Soldatin (Infanterie)", "Soldatin (Kavallerie)", "Soldatin (Artillerie)"]
     });
   });

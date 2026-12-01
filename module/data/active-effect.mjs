@@ -10,7 +10,8 @@ export default class KristallpunkEffectData extends foundry.data.ActiveEffectTyp
    */
   get isSuppressed() {
     const item = this.parent?.parent;
-    if ( !(item instanceof foundry.documents.Item) || !(item.parent instanceof foundry.documents.Actor) ) return undefined;
+    if (!(item instanceof foundry.documents.Item) || !(item.parent instanceof foundry.documents.Actor))
+      return undefined;
     return item.system.equipped === false ? true : undefined;
   }
 }

@@ -23,7 +23,7 @@ function storedAttributes(actor) {
  * @returns {boolean}
  */
 export function needs(actor) {
-  if ( actor.type !== "protagonist" ) return false;
+  if (actor.type !== "protagonist") return false;
   return Object.values(storedAttributes(actor) ?? {}).some(attribute => (attribute.value ?? null) !== null);
 }
 
@@ -33,12 +33,19 @@ export function needs(actor) {
  * @returns {{text: string, details: string}[]}
  */
 export function preview(actor) {
-  return [{
-    text: game.i18n.localize("KRISTALLPUNK.Cleanup.Attributes"),
-    details: changes(actor).map(({ key, value }) => game.i18n.format("KRISTALLPUNK.Cleanup.AttributeValue", {
-      attribute: game.i18n.localize(CONFIG.KRISTALLPUNK.attributes[key].label), value
-    })).join(", ")
-  }];
+  return [
+    {
+      text: game.i18n.localize("KRISTALLPUNK.Cleanup.Attributes"),
+      details: changes(actor)
+        .map(({ key, value }) =>
+          game.i18n.format("KRISTALLPUNK.Cleanup.AttributeValue", {
+            attribute: game.i18n.localize(CONFIG.KRISTALLPUNK.attributes[key].label),
+            value
+          })
+        )
+        .join(", ")
+    }
+  ];
 }
 
 /**
@@ -48,7 +55,7 @@ export function preview(actor) {
  */
 export async function migrate(actor) {
   const update = {};
-  for ( const { key, value, mod } of changes(actor) ) {
+  for (const { key, value, mod } of changes(actor)) {
     Object.assign(update, {
       [`system.attributes.${key}.mod`]: mod + value,
       [`system.attributes.${key}.value`]: null,

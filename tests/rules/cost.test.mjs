@@ -118,7 +118,9 @@ describe("stamina cost: straining", () => {
 
   it("option: adds the wounds of the paying domain instead", () => {
     const result = cost({
-      stamina: { body: 0, mind: 8 }, wounds: { body: 2, mind: 1 }, options: { strainWounds: "payer" }
+      stamina: { body: 0, mind: 8 },
+      wounds: { body: 2, mind: 1 },
+      options: { strainWounds: "payer" }
     });
     assert.deepEqual(result.payments, [{ domain: "mind", amount: 3 }]);
   });
@@ -130,12 +132,19 @@ describe("stamina cost: straining", () => {
   it("costs 1 more from age 66, like any action (Erschaffung 1.0, p. 32; #17)", () => {
     const result = cost({ stamina: { body: 0, mind: 8 }, ageGroup: "elder", wounds: { body: 1, mind: 0 } });
     assert.deepEqual(result.payments, [{ domain: "mind", amount: 4 }]);
-    assert.deepEqual(result.parts, [{ key: "strain", value: 2 }, { key: "age", value: 1 }, { key: "wounds", value: 1 }]);
+    assert.deepEqual(result.parts, [
+      { key: "strain", value: 2 },
+      { key: "age", value: 1 },
+      { key: "wounds", value: 1 }
+    ]);
   });
 
   it("lists strain instead of the base cost", () => {
     const result = cost({ stamina: { body: 0, mind: 8 }, wounds: { body: 1, mind: 0 } });
-    assert.deepEqual(result.parts, [{ key: "strain", value: 2 }, { key: "wounds", value: 1 }]);
+    assert.deepEqual(result.parts, [
+      { key: "strain", value: 2 },
+      { key: "wounds", value: 1 }
+    ]);
   });
 
   it("is not possible with both stamina at 0 (unconscious)", () => {
@@ -155,17 +164,26 @@ describe("stamina cost: not enough stamina", () => {
   it("by default drains the own stamina, then the other one pays the full original cost", () => {
     const result = cost(short);
     assert.equal(result.strained, true);
-    assert.deepEqual(result.payments, [{ domain: "body", amount: 2 }, { domain: "mind", amount: 4 }]);
+    assert.deepEqual(result.payments, [
+      { domain: "body", amount: 2 },
+      { domain: "mind", amount: 4 }
+    ]);
   });
 
   it("option: the other one pays only the rest", () => {
     const result = cost({ ...short, options: { shortfall: "rest" } });
-    assert.deepEqual(result.payments, [{ domain: "body", amount: 2 }, { domain: "mind", amount: 2 }]);
+    assert.deepEqual(result.payments, [
+      { domain: "body", amount: 2 },
+      { domain: "mind", amount: 2 }
+    ]);
   });
 
   it("option: the other one pays the cost of straining", () => {
     const result = cost({ ...short, options: { shortfall: "strain" } });
-    assert.deepEqual(result.payments, [{ domain: "body", amount: 2 }, { domain: "mind", amount: 5 }]);
+    assert.deepEqual(result.payments, [
+      { domain: "body", amount: 2 },
+      { domain: "mind", amount: 5 }
+    ]);
   });
 });
 
@@ -225,7 +243,10 @@ describe("stamina cost: checks that leave the figure unconscious (#17)", () => {
 
   it("not enough in the own stamina, and exactly enough in the other one", () => {
     const result = cost({ stamina: { body: 2, mind: 4 }, wounds: { body: 3, mind: 0 } });
-    assert.deepEqual(result.payments, [{ domain: "body", amount: 2 }, { domain: "mind", amount: 4 }]);
+    assert.deepEqual(result.payments, [
+      { domain: "body", amount: 2 },
+      { domain: "mind", amount: 4 }
+    ]);
     assert.equal(result.unconsciousAfter, true);
   });
 

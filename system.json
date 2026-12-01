@@ -14,12 +14,8 @@
       "discord": "lyynix"
     }
   ],
-  "esmodules": [
-    "kristallpunk.mjs"
-  ],
-  "styles": [
-    "styles/kristallpunk.css"
-  ],
+  "esmodules": ["kristallpunk.mjs"],
+  "styles": ["styles/kristallpunk.css"],
   "languages": [
     {
       "lang": "de",

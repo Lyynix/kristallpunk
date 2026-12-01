@@ -25,10 +25,12 @@ export default class ProfessionData extends ItemDataModel {
       // Places for competences. Several competences in a place are alternatives; several specifications are
       // alternatives for each of them (e.g. Erlerntes Handwerk as Schlosser, Schmied or Uhrmacher); a single
       // specification is simply taken over.
-      competenceSlots: new ArrayField(new SchemaField({
-        options: new SetField(new DocumentUUIDField({ type: "Item" })),
-        specifications: new SetField(new StringField({ required: true, blank: false }))
-      }))
+      competenceSlots: new ArrayField(
+        new SchemaField({
+          options: new SetField(new DocumentUUIDField({ type: "Item" })),
+          specifications: new SetField(new StringField({ required: true, blank: false }))
+        })
+      )
     };
   }
 
@@ -39,7 +41,7 @@ export default class ProfessionData extends ItemDataModel {
    * @returns {string[]}  Localized warnings.
    */
   conflictsOn(actor, professions = actor.itemTypes.profession) {
-    if ( professions.length < 2 ) return [];
+    if (professions.length < 2) return [];
     return [game.i18n.format("KRISTALLPUNK.Item.Profession.TooMany", { count: professions.length })];
   }
 
@@ -52,19 +54,22 @@ export default class ProfessionData extends ItemDataModel {
    * @override
    */
   async _preCreate(data, options, user) {
-    if ( (await super._preCreate(data, options, user)) === false ) return false;
+    if ((await super._preCreate(data, options, user)) === false) return false;
     const actor = this.parent.parent;
-    if ( !(actor instanceof foundry.documents.Actor) || (user.id !== game.user.id) ) return;
+    if (!(actor instanceof foundry.documents.Actor) || user.id !== game.user.id) return;
     const current = actor.itemTypes.profession;
-    if ( !current.length || options.kristallpunk?.replace ) return;
+    if (!current.length || options.kristallpunk?.replace) return;
     const replace = await foundry.applications.api.DialogV2.confirm({
       window: { title: "KRISTALLPUNK.Item.Profession.ReplaceTitle", icon: "fa-solid fa-right-left" },
-      content: `<p>${foundry.utils.escapeHTML(game.i18n.format("KRISTALLPUNK.Item.Profession.ReplaceHint", {
-        old: current.map(item => item.name).join(", "), name: this.parent.name
-      }))}</p>`,
+      content: `<p>${foundry.utils.escapeHTML(
+        game.i18n.format("KRISTALLPUNK.Item.Profession.ReplaceHint", {
+          old: current.map(item => item.name).join(", "),
+          name: this.parent.name
+        })
+      )}</p>`,
       rejectClose: false
     });
-    if ( !replace ) return false;
+    if (!replace) return false;
   }
 
   /**
@@ -75,9 +80,9 @@ export default class ProfessionData extends ItemDataModel {
   _onCreate(data, options, userId) {
     super._onCreate(data, options, userId);
     const actor = this.parent.parent;
-    if ( (userId !== game.user.id) || !(actor instanceof foundry.documents.Actor) ) return;
+    if (userId !== game.user.id || !(actor instanceof foundry.documents.Actor)) return;
     // The file cleanup brings calling and competences along itself
-    if ( options.kristallpunk?.bringAlong === false ) return;
+    if (options.kristallpunk?.bringAlong === false) return;
     this.#bringAlong(actor, options.kristallpunk ?? {}).catch(error => {
       console.error("Kristallpunk | Bringing along what a profession brings failed", error);
     });
@@ -90,10 +95,14 @@ export default class ProfessionData extends ItemDataModel {
   _onDelete(options, userId) {
     super._onDelete(options, userId);
     const actor = this.parent.parent;
-    if ( (userId !== game.user.id) || !(actor instanceof foundry.documents.Actor) ) return;
-    if ( options.kristallpunk?.broughtAlong ) return;
+    if (userId !== game.user.id || !(actor instanceof foundry.documents.Actor)) return;
+    if (options.kristallpunk?.broughtAlong) return;
     const brought = broughtBy(actor, [this.parent.id]);
-    if ( brought.length ) actor.deleteEmbeddedDocuments("Item", brought.map(item => item.id));
+    if (brought.length)
+      actor.deleteEmbeddedDocuments(
+        "Item",
+        brought.map(item => item.id)
+      );
   }
 
   /**
@@ -105,12 +114,18 @@ export default class ProfessionData extends ItemDataModel {
   async #bringAlong(actor, { competences: preset = {} } = {}) {
     const profession = this.parent;
     // Copies of a figure keep the ids of its items: what they brought is there already
-    if ( broughtBy(actor, [profession.id]).length ) return;
+    if (broughtBy(actor, [profession.id]).length) return;
 
     // Former professions and what they brought, in one go, so the calling check below sees the figure without them
     const former = actor.itemTypes.profession.filter(item => item !== profession);
-    if ( former.length ) {
-      const ids = [...former, ...broughtBy(actor, former.map(item => item.id))].map(item => item.id);
+    if (former.length) {
+      const ids = [
+        ...former,
+        ...broughtBy(
+          actor,
+          former.map(item => item.id)
+        )
+      ].map(item => item.id);
       await actor.deleteEmbeddedDocuments("Item", ids, { kristallpunk: { broughtAlong: true } });
     }
 
@@ -119,50 +134,61 @@ export default class ProfessionData extends ItemDataModel {
     const toCreate = [];
 
     // The calling, unless the figure has one of that name already
-    if ( this.calling ) {
+    if (this.calling) {
       const calling = await fromUuid(this.calling);
-      if ( !calling ) missing.push(this.calling);
-      else if ( !actor.itemTypes.calling.some(item => item.name === calling.name) ) toCreate.push(grant(fromTemplate(calling)));
+      if (!calling) missing.push(this.calling);
+      else if (!actor.itemTypes.calling.some(item => item.name === calling.name))
+        toCreate.push(grant(fromTemplate(calling)));
     }
 
     // The competences, asking where a place offers alternatives
     const slots = await this.#resolveSlots(missing);
-    const open = slots.map((options, index) => ({ options, index }))
-      .filter(({ options, index }) => (options.length > 1) && !options.some(option => option.id === preset[index]));
+    const open = slots
+      .map((options, index) => ({ options, index }))
+      .filter(({ options, index }) => options.length > 1 && !options.some(option => option.id === preset[index]));
     let chosen = { ...preset };
-    if ( open.length ) {
+    if (open.length) {
       const { askChoice } = await import("../../apps/effect-choice.mjs");
       const answer = await askChoice({
         item: profession,
         hint: "KRISTALLPUNK.Item.Profession.ChoiceHint",
         groups: open.map(({ options, index }) => ({
-          label: game.i18n.format("KRISTALLPUNK.Item.Profession.Slot", { number: index + 1 }), options
+          label: game.i18n.format("KRISTALLPUNK.Item.Profession.Slot", { number: index + 1 }),
+          options
         }))
       });
       // Cancelled: the profession stays, its places with alternatives stay empty
-      if ( answer ) open.forEach(({ index }, i) => { chosen[index] = answer[i]; });
+      if (answer)
+        open.forEach(({ index }, i) => {
+          chosen[index] = answer[i];
+        });
     }
-    for ( const [index, options] of slots.entries() ) {
+    for (const [index, options] of slots.entries()) {
       const option = options.length === 1 ? options[0] : options.find(o => o.id === chosen[index]);
-      if ( !option ) continue;
+      if (!option) continue;
       const item = fromTemplate(option.document);
-      if ( option.specification ) item.system.specification = option.specification;
+      if (option.specification) item.system.specification = option.specification;
       toCreate.push(grant(item));
     }
 
-    if ( toCreate.length ) await actor.createEmbeddedDocuments("Item", toCreate);
+    if (toCreate.length) await actor.createEmbeddedDocuments("Item", toCreate);
 
     // Resonance as text into the figure's fields, if they are empty (until 0.7.0)
     const update = {};
-    if ( this.resonanceKind && !actor.system.resonanceMagic?.trim() ) update["system.resonanceMagic"] = this.resonanceKind;
-    if ( this.resonanceCompetence && !actor.system.resonanceCompetences?.trim() ) {
+    if (this.resonanceKind && !actor.system.resonanceMagic?.trim())
+      update["system.resonanceMagic"] = this.resonanceKind;
+    if (this.resonanceCompetence && !actor.system.resonanceCompetences?.trim()) {
       update["system.resonanceCompetences"] = this.resonanceCompetence;
     }
-    if ( !foundry.utils.isEmpty(update) ) await actor.update(update);
+    if (!foundry.utils.isEmpty(update)) await actor.update(update);
 
-    if ( missing.length ) ui.notifications.warn(game.i18n.format("KRISTALLPUNK.Item.Profession.Missing", {
-      name: profession.name, count: missing.length
-    }));
+    if (missing.length)
+      ui.notifications.warn(
+        game.i18n.format("KRISTALLPUNK.Item.Profession.Missing", {
+          name: profession.name,
+          count: missing.length
+        })
+      );
   }
 
   /**
@@ -173,17 +199,21 @@ export default class ProfessionData extends ItemDataModel {
    */
   async #resolveSlots(missing) {
     const slots = [];
-    for ( const slot of this.competenceSlots ) {
+    for (const slot of this.competenceSlots) {
       const options = [];
       const specifications = slot.specifications.size ? [...slot.specifications] : [""];
-      for ( const uuid of slot.options ) {
+      for (const uuid of slot.options) {
         const document = await fromUuid(uuid);
-        if ( !document ) { missing.push(uuid); continue; }
-        for ( const specification of specifications ) {
+        if (!document) {
+          missing.push(uuid);
+          continue;
+        }
+        for (const specification of specifications) {
           options.push({
             id: `${uuid}|${specification}`,
             label: specification ? `${document.name} (${specification})` : document.name,
-            document, specification
+            document,
+            specification
           });
         }
       }

@@ -1,19 +1,19 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import {
-  CONVICTION_STAGES, convictionStage, rerollMode, consequences
-} from "../../module/rules/conviction.mjs";
+import { CONVICTION_STAGES, convictionStage, rerollMode, consequences } from "../../module/rules/conviction.mjs";
 
 describe("convictionStage", () => {
   it("maps every value from -3 to +3 to its stage", () => {
     const cases = [
       [3, "steadfast"],
-      [2, "confident"], [1, "confident"],
+      [2, "confident"],
+      [1, "confident"],
       [0, "neutral"],
-      [-1, "doubtful"], [-2, "doubtful"],
+      [-1, "doubtful"],
+      [-2, "doubtful"],
       [-3, "desperate"]
     ];
-    for ( const [value, stage] of cases ) assert.equal(convictionStage(value), stage, `value ${value}`);
+    for (const [value, stage] of cases) assert.equal(convictionStage(value), stage, `value ${value}`);
   });
 
   it("returns null outside the scale", () => {
@@ -24,10 +24,13 @@ describe("convictionStage", () => {
   it("has stages that do not overlap", () => {
     const covered = Object.values(CONVICTION_STAGES).flatMap(({ min, max }) => {
       const values = [];
-      for ( let v = min; v <= max; v++ ) values.push(v);
+      for (let v = min; v <= max; v++) values.push(v);
       return values;
     });
-    assert.deepEqual(covered.toSorted((a, b) => a - b), [-3, -2, -1, 0, 1, 2, 3]);
+    assert.deepEqual(
+      covered.toSorted((a, b) => a - b),
+      [-3, -2, -1, 0, 1, 2, 3]
+    );
   });
 
   it("accepts custom stages", () => {
@@ -39,11 +42,11 @@ describe("convictionStage", () => {
 
 describe("rerollMode", () => {
   it("keeps the sixes from +3 to +1", () => {
-    for ( const value of [3, 2, 1] ) assert.equal(rerollMode(value), "keepSixes", `value ${value}`);
+    for (const value of [3, 2, 1]) assert.equal(rerollMode(value), "keepSixes", `value ${value}`);
   });
 
   it("rerolls all dice from 0 to -2", () => {
-    for ( const value of [0, -1, -2] ) assert.equal(rerollMode(value), "all", `value ${value}`);
+    for (const value of [0, -1, -2]) assert.equal(rerollMode(value), "all", `value ${value}`);
   });
 
   it("allows no reroll at -3", () => {
@@ -116,7 +119,10 @@ describe("consequences", () => {
 
   it("lists the parts for display", () => {
     const result = consequences({ before: 3, rerolled: true, critical: 1 });
-    assert.deepEqual(result.parts, [{ key: "reroll", value: -1 }, { key: "shift", value: 1 }]);
+    assert.deepEqual(result.parts, [
+      { key: "reroll", value: -1 },
+      { key: "shift", value: 1 }
+    ]);
     assert.deepEqual(consequences({ before: 3, critical: 1 }).parts, [{ key: "shift", value: 0 }]);
     assert.deepEqual(consequences({ before: 0, critical: 0 }).parts, []);
   });

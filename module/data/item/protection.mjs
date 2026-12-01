@@ -30,9 +30,16 @@ export default class ProtectionData extends ItemDataModel {
       ...schema,
       // Body: armor; mind: ward (an amulet or the like)
       domain: new StringField({
-        required: true, blank: false, initial: "body",
-        choices: () => Object.fromEntries(Object.entries(CONFIG.KRISTALLPUNK.domains)
-          .map(([key, { protection }]) => [key, `KRISTALLPUNK.Item.Protection.Domain.${protection}`]))
+        required: true,
+        blank: false,
+        initial: "body",
+        choices: () =>
+          Object.fromEntries(
+            Object.entries(CONFIG.KRISTALLPUNK.domains).map(([key, { protection }]) => [
+              key,
+              `KRISTALLPUNK.Item.Protection.Domain.${protection}`
+            ])
+          )
       }),
       // 1–3, higher only for rare items (Kurzregeln 1.0, p. 20), so not capped
       rating: count(1),
@@ -57,14 +64,15 @@ export default class ProtectionData extends ItemDataModel {
    */
   async _preCreate(data, options, user) {
     const Item = foundry.documents.Item;
-    const ownImage = data.img && (data.img !== Item.DEFAULT_ICON);
-    if ( (await super._preCreate(data, options, user)) === false ) return false;
+    const ownImage = data.img && data.img !== Item.DEFAULT_ICON;
+    if ((await super._preCreate(data, options, user)) === false) return false;
     const changes = {};
-    if ( !ownImage ) changes.img = this.constructor.DOMAIN_IMAGES[this.domain] ?? this.constructor.DEFAULT_IMAGE;
+    if (!ownImage) changes.img = this.constructor.DOMAIN_IMAGES[this.domain] ?? this.constructor.DEFAULT_IMAGE;
     const actor = this.parent.parent;
-    if ( (actor instanceof foundry.documents.Actor) && (data.system?.equipped === undefined) ) {
-      changes["system.equipped"] = !actor.itemTypes.protection.some(item => item.system.equipped
-        && (item.system.domain === this.domain));
+    if (actor instanceof foundry.documents.Actor && data.system?.equipped === undefined) {
+      changes["system.equipped"] = !actor.itemTypes.protection.some(
+        item => item.system.equipped && item.system.domain === this.domain
+      );
     }
     this.parent.updateSource(changes);
   }
@@ -76,12 +84,17 @@ export default class ProtectionData extends ItemDataModel {
    * @returns {string[]}  Localized warnings.
    */
   conflictsOn(actor) {
-    if ( !this.equipped ) return [];
-    const count = actor.itemTypes.protection.filter(item => item.system.equipped && (item.system.domain === this.domain)).length;
-    if ( count < 2 ) return [];
+    if (!this.equipped) return [];
+    const count = actor.itemTypes.protection.filter(
+      item => item.system.equipped && item.system.domain === this.domain
+    ).length;
+    if (count < 2) return [];
     const { protection } = CONFIG.KRISTALLPUNK.domains[this.domain];
-    return [game.i18n.format("KRISTALLPUNK.Item.Protection.SeveralEquipped", {
-      count, value: game.i18n.localize(`KRISTALLPUNK.${protection === "armor" ? "Armor" : "Ward"}.Label`)
-    })];
+    return [
+      game.i18n.format("KRISTALLPUNK.Item.Protection.SeveralEquipped", {
+        count,
+        value: game.i18n.localize(`KRISTALLPUNK.${protection === "armor" ? "Armor" : "Ward"}.Label`)
+      })
+    ];
   }
 }

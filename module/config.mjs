@@ -21,12 +21,32 @@ export const KRISTALLPUNK = {
 
   /** The six attributes, each belonging to a domain. */
   attributes: {
-    strength: { domain: "body", label: "KRISTALLPUNK.Attribute.Strength", abbreviation: "KRISTALLPUNK.Attribute.StrengthAbbr" },
-    dexterity: { domain: "body", label: "KRISTALLPUNK.Attribute.Dexterity", abbreviation: "KRISTALLPUNK.Attribute.DexterityAbbr" },
-    senses: { domain: "body", label: "KRISTALLPUNK.Attribute.Senses", abbreviation: "KRISTALLPUNK.Attribute.SensesAbbr" },
+    strength: {
+      domain: "body",
+      label: "KRISTALLPUNK.Attribute.Strength",
+      abbreviation: "KRISTALLPUNK.Attribute.StrengthAbbr"
+    },
+    dexterity: {
+      domain: "body",
+      label: "KRISTALLPUNK.Attribute.Dexterity",
+      abbreviation: "KRISTALLPUNK.Attribute.DexterityAbbr"
+    },
+    senses: {
+      domain: "body",
+      label: "KRISTALLPUNK.Attribute.Senses",
+      abbreviation: "KRISTALLPUNK.Attribute.SensesAbbr"
+    },
     will: { domain: "mind", label: "KRISTALLPUNK.Attribute.Will", abbreviation: "KRISTALLPUNK.Attribute.WillAbbr" },
-    intelligence: { domain: "mind", label: "KRISTALLPUNK.Attribute.Intelligence", abbreviation: "KRISTALLPUNK.Attribute.IntelligenceAbbr" },
-    empathy: { domain: "mind", label: "KRISTALLPUNK.Attribute.Empathy", abbreviation: "KRISTALLPUNK.Attribute.EmpathyAbbr" }
+    intelligence: {
+      domain: "mind",
+      label: "KRISTALLPUNK.Attribute.Intelligence",
+      abbreviation: "KRISTALLPUNK.Attribute.IntelligenceAbbr"
+    },
+    empathy: {
+      domain: "mind",
+      label: "KRISTALLPUNK.Attribute.Empathy",
+      abbreviation: "KRISTALLPUNK.Attribute.EmpathyAbbr"
+    }
   },
 
   /**

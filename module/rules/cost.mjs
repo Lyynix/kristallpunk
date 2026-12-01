@@ -64,48 +64,60 @@ export function stamina({ domain, stamina: current, wounds, fear = 0, ageGroup =
   const none = { payments: [], parts: [], strained: false, unconsciousAfter: false };
 
   // Unconscious: no action at all. Derived values cost nothing.
-  if ( (current.body === 0) && (current.mind === 0) ) return { possible: false, reason: "unconscious", ...none };
-  if ( domain === null ) return { possible: true, reason: null, ...none };
+  if (current.body === 0 && current.mind === 0) return { possible: false, reason: "unconscious", ...none };
+  if (domain === null) return { possible: true, reason: null, ...none };
 
   const other = domain === "body" ? "mind" : "body";
   const ageParts = ageGroup === "elder" ? [{ key: "age", value: ELDER_SURCHARGE }] : [];
 
-  const normalParts = [{ key: "base", value: BASE_COST }, ...ageParts, ...surchargeParts(wounds[domain], fear, opts.surcharges)];
+  const normalParts = [
+    { key: "base", value: BASE_COST },
+    ...ageParts,
+    ...surchargeParts(wounds[domain], fear, opts.surcharges)
+  ];
   const normalCost = sum(normalParts);
 
   const strainWounds = wounds[opts.strainWounds === "check" ? domain : other];
-  const strainParts = [{ key: "strain", value: STRAIN_COST }, ...ageParts,
-    ...surchargeParts(strainWounds, fear, opts.surcharges)];
+  const strainParts = [
+    { key: "strain", value: STRAIN_COST },
+    ...ageParts,
+    ...surchargeParts(strainWounds, fear, opts.surcharges)
+  ];
   const strainCost = sum(strainParts);
 
   // What each stamina has to pay
   let due;
   let parts;
   let strained;
-  if ( current[domain] === 0 ) {
+  if (current[domain] === 0) {
     due = { [other]: strainCost };
     parts = strainParts;
     strained = true;
-  }
-  else if ( current[domain] >= normalCost ) {
+  } else if (current[domain] >= normalCost) {
     due = { [domain]: normalCost };
     parts = normalParts;
     strained = false;
-  }
-  else {
+  } else {
     const rest = normalCost - current[domain];
     due = { [domain]: current[domain], [other]: { full: normalCost, rest, strain: strainCost }[opts.shortfall] };
     parts = normalParts;
     strained = true;
   }
 
-  if ( Object.entries(due).some(([payer, amount]) => amount > current[payer]) ) {
+  if (Object.entries(due).some(([payer, amount]) => amount > current[payer])) {
     return { possible: false, reason: "insufficient", ...none, parts, strained };
   }
   const payments = Object.entries(due).map(([payer, amount]) => ({ domain: payer, amount }));
   const left = { ...current };
-  for ( const { domain: payer, amount } of payments ) left[payer] -= amount;
-  return { possible: true, reason: null, payments, parts, strained, unconsciousAfter: (left.body === 0) && (left.mind === 0) };
+  for (const { domain: payer, amount } of payments) left[payer] -= amount;
+  return {
+    possible: true,
+    reason: null,
+    payments,
+    parts,
+    strained,
+    unconsciousAfter: left.body === 0 && left.mind === 0
+  };
 }
 
 /**
@@ -118,12 +130,14 @@ export function stamina({ domain, stamina: current, wounds, fear = 0, ageGroup =
 function surchargeParts(wounds, fear, mode) {
   let woundValue = Math.min(wounds, MAX_SURCHARGE);
   let fearValue = fear;
-  if ( mode === "higher" ) {
-    if ( woundValue >= fearValue ) fearValue = 0;
+  if (mode === "higher") {
+    if (woundValue >= fearValue) fearValue = 0;
     else woundValue = 0;
-  }
-  else if ( mode === "capped" ) fearValue = Math.min(fearValue, MAX_SURCHARGE - woundValue);
-  return [{ key: "wounds", value: woundValue }, { key: "fear", value: fearValue }].filter(part => part.value > 0);
+  } else if (mode === "capped") fearValue = Math.min(fearValue, MAX_SURCHARGE - woundValue);
+  return [
+    { key: "wounds", value: woundValue },
+    { key: "fear", value: fearValue }
+  ].filter(part => part.value > 0);
 }
 
 /**
@@ -139,17 +153,17 @@ function sum(parts) {
  */
 function validate({ domain, current, wounds, fear, ageGroup, options }) {
   const assertRange = (value, name, max = Infinity) => {
-    if ( !Number.isInteger(value) ) throw new TypeError(`${name} must be an integer, got ${value}`);
-    if ( (value < 0) || (value > max) ) throw new RangeError(`${name} out of range: ${value}`);
+    if (!Number.isInteger(value)) throw new TypeError(`${name} must be an integer, got ${value}`);
+    if (value < 0 || value > max) throw new RangeError(`${name} out of range: ${value}`);
   };
-  if ( (domain !== null) && !DOMAINS.includes(domain) ) throw new RangeError(`unknown domain ${domain}`);
-  for ( const key of DOMAINS ) {
+  if (domain !== null && !DOMAINS.includes(domain)) throw new RangeError(`unknown domain ${domain}`);
+  for (const key of DOMAINS) {
     assertRange(current?.[key], `stamina.${key}`);
     assertRange(wounds?.[key], `wounds.${key}`, MAX_WOUNDS);
   }
   assertRange(fear, "fear", MAX_FEAR);
-  if ( !(ageGroup in AGE_GROUPS) ) throw new RangeError(`unknown age group ${ageGroup}`);
-  for ( const [key, value] of Object.entries(options) ) {
-    if ( !OPTIONS[key]?.includes(value) ) throw new RangeError(`unknown option ${key}: ${value}`);
+  if (!(ageGroup in AGE_GROUPS)) throw new RangeError(`unknown age group ${ageGroup}`);
+  for (const [key, value] of Object.entries(options)) {
+    if (!OPTIONS[key]?.includes(value)) throw new RangeError(`unknown option ${key}: ${value}`);
   }
 }

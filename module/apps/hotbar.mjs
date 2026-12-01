@@ -9,7 +9,6 @@ import { figureOf, findRequest } from "../data/check-request-message.mjs";
 /** How long the pointer rests on the folded checks before they fold out, in ms. */
 const FOLD_OUT_DELAY = 150;
 
-
 /** Template of the macro slots, used by the bar and by the character mode. */
 const MACROS = "systems/kristallpunk/templates/ui/hotbar-macros.hbs";
 
@@ -112,14 +111,14 @@ export default class KristallpunkHotbar extends foundry.applications.ui.Hotbar {
    */
   #activateFigure(figure) {
     const view = this.element.querySelector(".token-hotbar:not(.gm-mode)");
-    if ( !figure || !view ) return;
+    if (!figure || !view) return;
     this.#activatePortrait(view, figure);
     this.#activateTracker(view, figure);
     this.#activateChecks(view, (key, event) => {
       const dialog = !event.shiftKey;
       // A requested check answers its request (#33), prefilled with it
       const request = findRequest(event.currentTarget.dataset.request);
-      if ( !request ) return rollCheck(figure.actor, key, { dialog });
+      if (!request) return rollCheck(figure.actor, key, { dialog });
       return request.system.roll(figureOf(figure.actor.uuid), { dialog, actor: figure.actor });
     });
   }
@@ -131,9 +130,9 @@ export default class KristallpunkHotbar extends foundry.applications.ui.Hotbar {
    */
   #activateGm(gm) {
     const view = this.element.querySelector(".token-hotbar.gm-mode");
-    if ( !gm || !view ) return;
+    if (!gm || !view) return;
     const actions = new Map(gm.actions.map(action => [action.name, action]));
-    for ( const tile of view.querySelectorAll("[data-gm-action]") ) {
+    for (const tile of view.querySelectorAll("[data-gm-action]")) {
       tile.addEventListener("click", event => actions.get(tile.dataset.gmAction)?.onClick(event));
     }
     this.#activateChecks(view, (key, event) => requestCheck(key, { dialog: !event.shiftKey }));
@@ -148,7 +147,7 @@ export default class KristallpunkHotbar extends foundry.applications.ui.Hotbar {
   #activatePortrait(view, figure) {
     const portrait = view.querySelector(".figure-portrait");
     portrait.addEventListener("click", event => {
-      if ( (event.detail <= 1) && figure.tokenId ) panToToken(figure.tokenId);
+      if (event.detail <= 1 && figure.tokenId) panToToken(figure.tokenId);
     });
     portrait.addEventListener("dblclick", () => figure.actor.sheet.render({ force: true }));
   }
@@ -161,12 +160,12 @@ export default class KristallpunkHotbar extends foundry.applications.ui.Hotbar {
    */
   #activateTracker(view, figure) {
     const tracker = view.querySelector(".status-tracker");
-    if ( !figure.editable ) {
-      for ( const input of tracker.querySelectorAll("input") ) input.disabled = true;
+    if (!figure.editable) {
+      for (const input of tracker.querySelectorAll("input")) input.disabled = true;
     } else {
       tracker.addEventListener("change", event => {
         const input = event.target;
-        if ( (input.type === "radio") && input.name ) figure.actor.update({ [input.name]: Number(input.value) });
+        if (input.type === "radio" && input.name) figure.actor.update({ [input.name]: Number(input.value) });
       });
     }
     activateStatusTracker(this.element, figure.actor);
@@ -186,7 +185,7 @@ export default class KristallpunkHotbar extends foundry.applications.ui.Hotbar {
   #activateChecks(view, onCheck) {
     const checks = view.querySelector(".figure-checks");
     const left = view.querySelector(".figure-status, .gm-actions");
-    for ( const button of checks.querySelectorAll("[data-check]") ) {
+    for (const button of checks.querySelectorAll("[data-check]")) {
       button.addEventListener("click", event => onCheck(button.dataset.check, event));
     }
 
@@ -206,7 +205,7 @@ export default class KristallpunkHotbar extends foundry.applications.ui.Hotbar {
     left?.addEventListener("pointerenter", () => setOpen(false));
     view.addEventListener("pointerleave", () => setOpen(false));
     view.addEventListener("focusout", event => {
-      if ( !view.contains(event.relatedTarget) ) setOpen(false);
+      if (!view.contains(event.relatedTarget)) setOpen(false);
     });
   }
 
@@ -230,11 +229,11 @@ export default class KristallpunkHotbar extends foundry.applications.ui.Hotbar {
    */
   #applyMacros() {
     const button = this.element?.querySelector("[data-action=toggleMacros]");
-    if ( !button ) return;
+    if (!button) return;
     const open = this.macrosOpen;
     this.element.classList.toggle("macros-open", open);
     const wide = this.element.classList.contains("lg");
-    const key = wide ? (open ? "ShowChecks" : "ShowMacros") : (open ? "Close" : "Open");
+    const key = wide ? (open ? "ShowChecks" : "ShowMacros") : open ? "Close" : "Open";
     const label = game.i18n.localize(`KRISTALLPUNK.Hotbar.Macros.${key}`);
     button.dataset.tooltip = label;
     button.setAttribute("aria-label", label);

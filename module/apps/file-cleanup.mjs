@@ -38,9 +38,9 @@ export default class FileCleanup extends HandlebarsApplicationMixin(ApplicationV
    * Called once on ready.
    */
   static async openIfNew() {
-    if ( !game.users.activeGM?.isSelf ) return;
-    if ( game.settings.get(SYSTEM_ID, "cleanupSeen") >= NEWEST ) return;
-    if ( !actorsToClean().length ) {
+    if (!game.users.activeGM?.isSelf) return;
+    if (game.settings.get(SYSTEM_ID, "cleanupSeen") >= NEWEST) return;
+    if (!actorsToClean().length) {
       await game.settings.set(SYSTEM_ID, "cleanupSeen", NEWEST);
       return;
     }
@@ -57,7 +57,7 @@ export default class FileCleanup extends HandlebarsApplicationMixin(ApplicationV
       uuid: actor.uuid,
       name: actor.name,
       img: actor.img,
-      scene: actor.isToken ? actor.token.parent?.name ?? null : null,
+      scene: actor.isToken ? (actor.token.parent?.name ?? null) : null,
       changes: previewCleanup(actor, contexts)
     }));
     return { actors, busy: this.#busy };
@@ -69,7 +69,7 @@ export default class FileCleanup extends HandlebarsApplicationMixin(ApplicationV
    */
   async _onClose(options) {
     await super._onClose(options);
-    if ( game.user.isGM ) await game.settings.set(SYSTEM_ID, "cleanupSeen", NEWEST);
+    if (game.user.isGM) await game.settings.set(SYSTEM_ID, "cleanupSeen", NEWEST);
     ui.actors?.render();
   }
 
@@ -78,13 +78,13 @@ export default class FileCleanup extends HandlebarsApplicationMixin(ApplicationV
    * @param {Actor[]} actors
    */
   async #clean(actors) {
-    if ( this.#busy ) return;
+    if (this.#busy) return;
     this.#busy = true;
     await this.render();
     try {
       const contexts = await prepareCleanup();
-      for ( const actor of actors ) await cleanActor(actor, contexts);
-    } catch(error) {
+      for (const actor of actors) await cleanActor(actor, contexts);
+    } catch (error) {
       console.error("Kristallpunk | Cleaning failed", error);
       ui.notifications.error("KRISTALLPUNK.Cleanup.Failed", { localize: true });
     } finally {
@@ -101,7 +101,7 @@ export default class FileCleanup extends HandlebarsApplicationMixin(ApplicationV
    */
   static async #onCleanActor(event, target) {
     const actor = foundry.utils.fromUuidSync(target.closest("[data-actor]")?.dataset.actor);
-    if ( actor ) await this.#clean([actor]);
+    if (actor) await this.#clean([actor]);
   }
 
   /**
@@ -119,16 +119,17 @@ export default class FileCleanup extends HandlebarsApplicationMixin(ApplicationV
 export function registerFileCleanupHooks() {
   Hooks.once("ready", () => FileCleanup.openIfNew());
   Hooks.on("renderActorDirectory", (app, element) => {
-    if ( !game.user.isGM ) return;
+    if (!game.user.isGM) return;
     const actions = element.querySelector(".header-actions");
-    if ( !actions || actions.querySelector(".kristallpunk-cleanup") ) return;
+    if (!actions || actions.querySelector(".kristallpunk-cleanup")) return;
     const count = actorsToClean().length;
     const label = game.i18n.localize("KRISTALLPUNK.Cleanup.Open");
     const button = document.createElement("button");
     button.type = "button";
     button.className = "kristallpunk-cleanup";
-    button.innerHTML = `<i class="fa-solid fa-broom" inert></i><span>${label}</span>`
-      + (count ? ` <span class="count">${count}</span>` : "");
+    button.innerHTML =
+      `<i class="fa-solid fa-broom" inert></i><span>${label}</span>` +
+      (count ? ` <span class="count">${count}</span>` : "");
     button.addEventListener("click", () => FileCleanup.open());
     actions.append(button);
   });

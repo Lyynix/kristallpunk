@@ -1,7 +1,10 @@
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
 /** Faces the GM can preset; only their number matters for a check (Kurzregeln 1.0, p. 13). */
-const FACES = { sixes: { face: 6, icon: "six", highlight: "success" }, ones: { face: 1, icon: "one", highlight: "failure" } };
+const FACES = {
+  sixes: { face: 6, icon: "six", highlight: "success" },
+  ones: { face: 1, icon: "one", highlight: "failure" }
+};
 
 /**
  * GM window to preset how many sixes and ones a check shows (#25). The dice row looks like the one
@@ -74,7 +77,8 @@ export default class PresetDialog extends HandlebarsApplicationMixin(Application
         ...Array.from({ length: ones }, () => die("ones", "failure"))
       ],
       counters: Object.entries(FACES).map(([key, { icon, highlight }]) => ({
-        key, highlight,
+        key,
+        highlight,
         icon: `fa-solid fa-dice-${icon}`,
         label: `KRISTALLPUNK.PresetDialog.${key.capitalize()}`,
         count: this.#counts[key],
@@ -103,7 +107,7 @@ export default class PresetDialog extends HandlebarsApplicationMixin(Application
   static #onChange(event, target) {
     const { key, delta } = target.dataset;
     const count = this.#counts[key] + Number(delta);
-    if ( (count < 0) || (Number(delta) > this.#free) ) return;
+    if (count < 0 || Number(delta) > this.#free) return;
     this.#counts[key] = count;
     this.render({ parts: ["form"] });
   }

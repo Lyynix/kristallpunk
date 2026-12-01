@@ -479,12 +479,14 @@
           "resilience": { "mod": { "label": "KRISTALLPUNK.Mod.Label", "hint": "KRISTALLPUNK.Mod.Hint" } }
         },
         "armor": {
-          "label": "KRISTALLPUNK.Armor.Label", "hint": "KRISTALLPUNK.Armor.Hint",
+          "label": "KRISTALLPUNK.Armor.Label",
+          "hint": "KRISTALLPUNK.Armor.Hint",
           "value": { "label": "Bisheriger Wert" },
           "mod": { "label": "KRISTALLPUNK.Mod.Label", "hint": "KRISTALLPUNK.Mod.Hint" }
         },
         "ward": {
-          "label": "KRISTALLPUNK.Ward.Label", "hint": "KRISTALLPUNK.Ward.Hint",
+          "label": "KRISTALLPUNK.Ward.Label",
+          "hint": "KRISTALLPUNK.Ward.Hint",
           "value": { "label": "Bisheriger Wert" },
           "mod": { "label": "KRISTALLPUNK.Mod.Label", "hint": "KRISTALLPUNK.Mod.Hint" }
         }
@@ -581,8 +583,14 @@
         },
         "FIELDS": {
           "skill": { "label": "Fertigkeit", "hint": "Mit welcher Fertigkeit die Waffe geführt wird." },
-          "damage": { "label": "Basisschaden", "hint": "Mindestschaden eines Treffers; jede 6 der Probe erhöht ihn um 1. Unbewaffnet 1." },
-          "damageDomain": { "label": "Schadensart", "hint": "Nah- und Fernkampf schaden dem Körper; Geist-Schaden nur durch besondere Waffen oder Munition." },
+          "damage": {
+            "label": "Basisschaden",
+            "hint": "Mindestschaden eines Treffers; jede 6 der Probe erhöht ihn um 1. Unbewaffnet 1."
+          },
+          "damageDomain": {
+            "label": "Schadensart",
+            "hint": "Nah- und Fernkampf schaden dem Körper; Geist-Schaden nur durch besondere Waffen oder Munition."
+          },
           "attackBonus": { "label": "Angriffsbonus", "hint": "Bonus der Waffe beim Angriff." },
           "defense": { "label": "Verteidigungswert", "hint": "Bonus der Nahkampfwaffe beim Parieren." },
           "equipped": { "label": "Ausgerüstet", "hint": "Griffbereit; nur die Effekte ausgerüsteter Items wirken." }
@@ -597,9 +605,18 @@
         },
         "FIELDS": {
           "domain": { "label": "Art", "hint": "Rüstung schützt den Körper, ein Amulett oder Ähnliches den Geist." },
-          "rating": { "label": "Wert", "hint": "Wert im heilen Zustand, meist 1 bis 3; höher nur bei seltenen Fundstücken." },
-          "wear": { "label": "Abnutzung", "hint": "Rüstung: abgefangene Leibwunden bis zur Reparatur. Amulett: verbrauchte Ladungen bis zum Aufladen. Jede senkt den Wert um 1." },
-          "equipped": { "label": "Ausgerüstet", "hint": "Nur ausgerüstete Stücke zählen; von mehreren zählt das höchste." }
+          "rating": {
+            "label": "Wert",
+            "hint": "Wert im heilen Zustand, meist 1 bis 3; höher nur bei seltenen Fundstücken."
+          },
+          "wear": {
+            "label": "Abnutzung",
+            "hint": "Rüstung: abgefangene Leibwunden bis zur Reparatur. Amulett: verbrauchte Ladungen bis zum Aufladen. Jede senkt den Wert um 1."
+          },
+          "equipped": {
+            "label": "Ausgerüstet",
+            "hint": "Nur ausgerüstete Stücke zählen; von mehreren zählt das höchste."
+          }
         }
       },
       "Profession": {
@@ -614,13 +631,22 @@
         "AddSlot": "Platz hinzufügen",
         "RemoveSlot": "Platz entfernen",
         "FIELDS": {
-          "calling": { "label": "Metier", "hint": "Das Metier, zu dem die Profession gehört. Aus einem Kompendium oder der Welt hineinziehen." },
+          "calling": {
+            "label": "Metier",
+            "hint": "Das Metier, zu dem die Profession gehört. Aus einem Kompendium oder der Welt hineinziehen."
+          },
           "resonanceKind": { "label": "Resonanzart", "hint": "Bis die Resonanzzauberei kommt (0.7.0) als Text." },
-          "resonanceCompetence": { "label": "Resonanz-Kompetenz", "hint": "Bis die Resonanzzauberei kommt (0.7.0) als Text." },
+          "resonanceCompetence": {
+            "label": "Resonanz-Kompetenz",
+            "hint": "Bis die Resonanzzauberei kommt (0.7.0) als Text."
+          },
           "competenceSlots": {
             "element": {
               "options": { "label": "Kompetenzen", "hint": "Hineinziehen; mehrere sind Alternativen." },
-              "specifications": { "label": "Angaben", "hint": "Z. B. das Handwerk bei „Erlerntes Handwerk“; mehrere sind Alternativen." }
+              "specifications": {
+                "label": "Angaben",
+                "hint": "Z. B. das Handwerk bei „Erlerntes Handwerk“; mehrere sind Alternativen."
+              }
             }
           }
         }

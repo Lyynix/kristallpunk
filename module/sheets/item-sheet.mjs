@@ -61,20 +61,27 @@ export default class KristallpunkItemSheet extends HandlebarsApplicationMixin(It
       system,
       systemFields: system.schema.fields,
       typeLabel: game.i18n.localize(CONFIG.Item.typeLabels[this.item.type]),
-      automation: system.constructor.hasRules ? {
-        info: system.automationInfo,
-        levels: Object.fromEntries(AUTOMATION_LEVELS.map(level => [level, `KRISTALLPUNK.Item.Automation.Level.${level}`])),
-        // Fully automated items need no note
-        showNote: system.automation.level !== "full"
-      } : null,
+      automation: system.constructor.hasRules
+        ? {
+            info: system.automationInfo,
+            levels: Object.fromEntries(
+              AUTOMATION_LEVELS.map(level => [level, `KRISTALLPUNK.Item.Automation.Level.${level}`])
+            ),
+            // Fully automated items need no note
+            showNote: system.automation.level !== "full"
+          }
+        : null,
       effectGroups: prepareEffectGroups(this.item),
       // Places for competences of a profession (#48), numbered for display
-      ...(this.item.type === "profession" ? {
-        slotFields: system.schema.fields.competenceSlots.element.fields,
-        competenceSlots: system.competenceSlots.map((slot, index) => ({ ...slot, index, number: index + 1 }))
-      } : {}),
+      ...(this.item.type === "profession"
+        ? {
+            slotFields: system.schema.fields.competenceSlots.element.fields,
+            competenceSlots: system.competenceSlots.map((slot, index) => ({ ...slot, index, number: index + 1 }))
+          }
+        : {}),
       enrichedDescription: await TextEditor.implementation.enrichHTML(system.description, {
-        relativeTo: this.item, secrets: this.item.isOwner
+        relativeTo: this.item,
+        secrets: this.item.isOwner
       })
     });
   }
@@ -105,7 +112,7 @@ export default class KristallpunkItemSheet extends HandlebarsApplicationMixin(It
   async _preparePartContext(partId, context, options) {
     context = await super._preparePartContext(partId, context, options);
     // Each tab part renders its own tab descriptor
-    if ( partId in context.tabs ) context.tab = context.tabs[partId];
+    if (partId in context.tabs) context.tab = context.tabs[partId];
     return context;
   }
 }

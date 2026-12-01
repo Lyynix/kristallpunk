@@ -6,7 +6,6 @@ import * as rules from "../rules/combat.mjs";
  * (Kurzregeln 1.0, p. 14; #61)
  */
 export default class KristallpunkCombat extends foundry.documents.Combat {
-
   /** @override */
   _sortCombatants(a, b) {
     const orderA = rules.sortOrder(KristallpunkCombat._getCombatantValues(a));
@@ -33,16 +32,15 @@ export default class KristallpunkCombat extends foundry.documents.Combat {
       const combatClone = this.clone();
       combatClone.updateSource({ combatants: updates });
       combatClone.setupTurns();
-      combatTurn = Math.max(combatClone.turns.findIndex(t => !t.isDefeated), 0);
+      combatTurn = Math.max(
+        combatClone.turns.findIndex(t => !t.isDefeated),
+        0
+      );
     }
 
     // TODO: Foundry dispatches the start of turn for the first combatant of the old order after this,
     // so it receives a spurious end and start of turn. Matters once effects or conditions hook into turn events.
-    await this.updateEmbeddedDocuments(
-      "Combatant",
-      updates,
-      { combatTurn }
-    );
+    await this.updateEmbeddedDocuments("Combatant", updates, { combatTurn });
   }
 
   static _getCombatantValues(combatant) {
