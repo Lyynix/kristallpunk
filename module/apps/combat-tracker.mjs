@@ -30,13 +30,10 @@ export default class KristallpunkCombatTracker extends foundry.applications.side
   #drag = null;
 
   /**
-   * Stores top distance for combatants before rendering. Used to animate the li elements.
+   * Top positions of the combatant rows before rendering, by combatant id. Used to animate the rows.
+   * @type {Map<string, number>}
    */
-  #last = null;
-  /**
-   *  Stores if the user wants reduced motion.
-   */
-  #reducedMotion = false;
+  #lastTops = new Map();
 
   /**
    * Prepare render context for the tracker part.
@@ -112,15 +109,12 @@ export default class KristallpunkCombatTracker extends foundry.applications.side
     await super._preRender(context, options);
 
     if (!this.element) return;
-    if (this.#reducedMotion) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) this.#reducedMotion = true;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-    this.#last = [];
+    this.#lastTops.clear();
     const combatantElements = this.element.querySelectorAll("li.combatant[data-combatant-id]");
     combatantElements.forEach(element => {
-      this.#last[element.dataset.combatantId] = {
-        top: element.getBoundingClientRect().top
-      };
+      this.#lastTops.set(element.dataset.combatantId, element.getBoundingClientRect().top);
     });
   }
 
@@ -142,18 +136,18 @@ export default class KristallpunkCombatTracker extends foundry.applications.side
 
     const combatantElements = this.element.querySelectorAll("li.combatant[data-combatant-id]");
     combatantElements.forEach(element => {
-      if (!this.#last || this.#reducedMotion || !this.#last[element.dataset.combatantId]) return;
+      if (!this.#lastTops.has(element.dataset.combatantId)) return;
       element.animate(
         [
           {
-            transform: `translateY(${this.#last[element.dataset.combatantId].top - element.getBoundingClientRect().top}px)`
+            transform: `translateY(${this.#lastTops.get(element.dataset.combatantId) - element.getBoundingClientRect().top}px)`
           },
           { transform: "translateY(0)" }
         ],
         { duration: 200, easing: "ease-out" }
       );
     });
-    this.#last = null;
+    this.#lastTops.clear();
   }
 
   /**
@@ -401,10 +395,10 @@ export default class KristallpunkCombatTracker extends foundry.applications.side
   }
 
   /**
-   * Groups an array of RESOLVE_TURN_ORDER_TYPEs by type.
-   * ATTENTION: This groups for use in visualizing the changes. noChange will be resolved as a fitting option like tieOrder or hold
+   * Groups the types into zones for the drop visualization;
+   * noChange is merged into a neighboring type such as tieOrder or hold.
    * @param {Array<RESOLVE_TURN_ORDER_TYPE>} types - Array of types to group.
-   * @return {Array<Object>} - returns a list of { type, from, to } objects type is RESOLVE_TURN_ORDER_TYPE and from and to are inclusive indices.
+   * @returns {Array<Object>} - returns a list of { type, from, to } objects type is RESOLVE_TURN_ORDER_TYPE and from and to are inclusive indices.
    */
   static #turnOrderZones(types) {
     const group = [];
