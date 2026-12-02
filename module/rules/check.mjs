@@ -54,8 +54,9 @@ export function pool({ base, modifiers = [] }) {
  * - Every six is a success; ones are counted for rerolls.
  * - Every full triple of sixes is a critical success, every full triple of ones a critical failure.
  *   With fewer than three dice, all showing 1 also count as a critical failure.
- * - Triples of sixes and ones are netted against each other (provisional, see issue #17):
+ * - Triples of sixes and ones are netted against each other:
  *   `critical` is positive for critical successes, negative for critical failures, 0 if they cancel out.
+ * - If there are equal amounts of triples of sixes and ones criticalSuccess and criticalFailure are both still true.
  * - A critical success always succeeds, a critical failure always fails;
  *   otherwise the grade decides how many sixes are needed.
  * @param {object} data
@@ -88,8 +89,8 @@ export function evaluate({ faces, grade }) {
     successes,
     ones,
     critical,
-    criticalSuccess: critical > 0,
-    criticalFailure: critical < 0,
+    criticalSuccess: sixTriples > 0,
+    criticalFailure: oneTriples > 0,
     success
   };
 }

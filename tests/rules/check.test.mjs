@@ -165,21 +165,43 @@ describe("evaluate: criticals", () => {
     assert.equal(evaluate({ faces: [1, 1, 1, 1, 2], grade: "daring" }).critical, -1);
   });
 
-  it("a critical success and a critical failure cancel out (decided, see #17)", () => {
+  it("flags a critical success and a critical failure in the same roll, nets them to 0 (KR p. 13, #17, #68)", () => {
     const result = evaluate({ faces: [6, 6, 6, 1, 1, 1], grade: "daring" });
     assert.equal(result.critical, 0);
-    assert.equal(result.criticalSuccess, false);
-    assert.equal(result.criticalFailure, false);
-    // Without criticals the grade decides: three sixes are enough for daring
-    assert.equal(result.success, true);
+    assert.equal(result.criticalSuccess, true);
+    assert.equal(result.criticalFailure, true);
   });
 
-  it("mixed triples are netted: three ones and six sixes give one critical success (#17)", () => {
+  it("with both and a net of 0, the check succeeds: a triple of sixes meets every grade (KR p. 12–13)", () => {
+    for (const grade of ["carefree", "daring", "fateful"]) {
+      assert.equal(evaluate({ faces: [6, 6, 6, 1, 1, 1], grade }).success, true, grade);
+    }
+  });
+
+  it("mixed triples flag both: three ones and six sixes give net +1 (#17, #68)", () => {
     const result = evaluate({ faces: [1, 1, 1, 6, 6, 6, 6, 6, 6], grade: "daring" });
     assert.equal(result.critical, 1);
     assert.equal(result.criticalSuccess, true);
-    assert.equal(result.criticalFailure, false);
+    assert.equal(result.criticalFailure, true);
     assert.equal(result.success, true);
+  });
+
+  it("mixed triples flag both: six ones and three sixes give net -1 (#17, #68)", () => {
+    const result = evaluate({ faces: [1, 1, 1, 1, 1, 1, 6, 6, 6], grade: "daring" });
+    assert.equal(result.critical, -1);
+    assert.equal(result.criticalSuccess, true);
+    assert.equal(result.criticalFailure, true);
+  });
+
+  it("with more triples of ones than of sixes, the net decides: the check fails (#68)", () => {
+    // Like a critical failure with enough sixes above: the net is a critical failure
+    assert.equal(evaluate({ faces: [1, 1, 1, 1, 1, 1, 6, 6, 6], grade: "daring" }).success, false);
+  });
+
+  it("fewer than three dice all showing 1 flag only a critical failure (KR p. 4, 13)", () => {
+    const result = evaluate({ faces: [1, 1], grade: "daring" });
+    assert.equal(result.criticalSuccess, false);
+    assert.equal(result.criticalFailure, true);
   });
 });
 

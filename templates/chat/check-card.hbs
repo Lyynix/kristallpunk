@@ -18,8 +18,12 @@
   <p class="check-outcome {{outcome}}">
     {{localize "KRISTALLPUNK.Check.Successes" count=result.successes}} ·
     <strong>{{#if result.success}}{{localize "KRISTALLPUNK.Check.Success"}}{{else}}{{localize "KRISTALLPUNK.Check.Failure"}}{{/if}}</strong>
+    {{#if (and result.criticalSuccess result.criticalFailure)}}
+    <span class="critical">{{localize "KRISTALLPUNK.Check.CriticalResult"}}</span>
+    {{else}}
     {{#if result.criticalSuccess}}<span class="critical success">{{localize "KRISTALLPUNK.Check.CriticalSuccess"}}</span>{{/if}}
     {{#if result.criticalFailure}}<span class="critical failure">{{localize "KRISTALLPUNK.Check.CriticalFailure"}}</span>{{/if}}
+    {{/if}}
   </p>
   {{#if reroll.option}}
   <button type="button" class="reroll" data-action="rerollWithConviction" data-mode="{{reroll.option.mode}}" data-tooltip="{{localize reroll.option.hint}}">
