@@ -29,11 +29,11 @@ export const ACTIONS_HOOK = "kristallpunk.getGmHotbarActions";
  * @returns {{actions: GmHotbarAction[], checks: object}|null}  null unless the user is a GM.
  */
 export function prepareGmHotbar() {
-  if ( !game.user.isGM ) return null;
+  if (!game.user.isGM) return null;
   /** @type {GmHotbarAction[]} */
   const actions = [];
   Hooks.callAll(ACTIONS_HOOK, actions);
-  const valid = actions.filter(action => action?.name && (typeof action.onClick === "function"));
+  const valid = actions.filter(action => action?.name && typeof action.onClick === "function");
   valid.sort((a, b) => (a.order ?? Infinity) - (b.order ?? Infinity));
   return {
     actions: valid.map(action => ({ ...action, label: game.i18n.localize(action.label ?? action.name) })),

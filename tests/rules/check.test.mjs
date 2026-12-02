@@ -243,7 +243,7 @@ describe("reroll", () => {
 
 describe("canReroll: conviction", () => {
   it("allows one conviction reroll per check", () => {
-    for ( const mode of ["keepSixes", "all"] ) {
+    for (const mode of ["keepSixes", "all"]) {
       assert.equal(canReroll({ rerolls: [], mode }), true, mode);
       assert.equal(canReroll({ rerolls: ["ones"], mode }), true, mode);
       assert.equal(canReroll({ rerolls: ["keepSixes"], mode }), false, mode);
@@ -262,7 +262,7 @@ describe("canReroll: competence", () => {
       [["all", "ones"], false],
       [["ones", "keepSixes", "ones"], false]
     ];
-    for ( const [rerolls, expected] of cases ) {
+    for (const [rerolls, expected] of cases) {
       assert.equal(canReroll({ rerolls, mode: "ones" }), expected, rerolls.join(", ") || "none");
     }
   });
@@ -290,7 +290,7 @@ describe("canReroll: edits by the GM (#24)", () => {
   });
 
   it("always allows another edit", () => {
-    for ( const rerolls of [[], ["edit"], ["keepSixes", "ones", "edit"]] ) {
+    for (const rerolls of [[], ["edit"], ["keepSixes", "ones", "edit"]]) {
       assert.equal(canReroll({ rerolls, mode: "edit" }), true, rerolls.join(", ") || "none");
     }
   });

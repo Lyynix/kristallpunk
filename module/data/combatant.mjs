@@ -12,7 +12,8 @@ export default class KristallpunkCombatantData extends foundry.abstract.TypeData
   static defineSchema() {
     const randomTieOrderUpper = TIE_ORDER.center + (TIE_ORDER.max - TIE_ORDER.min) * 0.25;
     const randomTieOrderLower = TIE_ORDER.center - (TIE_ORDER.max - TIE_ORDER.min) * 0.25;
-    const randomTieOrderFunction = () => Math.random() * (randomTieOrderUpper - randomTieOrderLower) + randomTieOrderLower;
+    const randomTieOrderFunction = () =>
+      Math.random() * (randomTieOrderUpper - randomTieOrderLower) + randomTieOrderLower;
 
     return {
       tieOrder: new NumberField({

@@ -19,7 +19,9 @@ import * as professions from "./professions.mjs";
 import * as protection from "./protection.mjs";
 
 /** All migrations, in order. */
-const MIGRATIONS = [competences, attributes, innateTraits, skills, professions, protection].sort((a, b) => a.version - b.version);
+const MIGRATIONS = [competences, attributes, innateTraits, skills, professions, protection].sort(
+  (a, b) => a.version - b.version
+);
 
 /** The version of the newest migration. */
 export const NEWEST = MIGRATIONS.at(-1).version;
@@ -49,9 +51,9 @@ export function needsCleanup(actor) {
  */
 export function actorsToClean() {
   const actors = game.actors.filter(needsCleanup);
-  for ( const scene of game.scenes ) {
-    for ( const token of scene.tokens ) {
-      if ( !token.actorLink && token.actor && needsCleanup(token.actor) ) actors.push(token.actor);
+  for (const scene of game.scenes) {
+    for (const token of scene.tokens) {
+      if (!token.actorLink && token.actor && needsCleanup(token.actor)) actors.push(token.actor);
     }
   }
   return actors;
@@ -63,7 +65,7 @@ export function actorsToClean() {
  */
 export async function prepareCleanup() {
   const contexts = new Map();
-  for ( const migration of MIGRATIONS ) contexts.set(migration, await migration.prepare?.());
+  for (const migration of MIGRATIONS) contexts.set(migration, await migration.prepare?.());
   return contexts;
 }
 
@@ -85,5 +87,5 @@ export function previewCleanup(actor, contexts) {
  */
 export async function cleanActor(actor, contexts) {
   contexts ??= await prepareCleanup();
-  for ( const migration of pendingFor(actor) ) await migration.migrate(actor, contexts.get(migration));
+  for (const migration of pendingFor(actor)) await migration.migrate(actor, contexts.get(migration));
 }

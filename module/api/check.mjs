@@ -44,20 +44,23 @@ import { SYSTEM_ID } from "../settings.mjs";
  */
 export async function rollCheck(actor, key, options = {}) {
   let {
-    grade = "daring", modifiers = [], helpers = 0,
-    messageMode = game.settings.get("core", "messageMode"), dialog = true
+    grade = "daring",
+    modifiers = [],
+    helpers = 0,
+    messageMode = game.settings.get("core", "messageMode"),
+    dialog = true
   } = options;
-  if ( !actor?.isOwner ) {
+  if (!actor?.isOwner) {
     ui.notifications.warn("KRISTALLPUNK.Check.Warning.NotOwner", { localize: true });
     return null;
   }
   let preset = options.preset ?? null;
-  if ( preset && !game.user.isGM ) {
+  if (preset && !game.user.isGM) {
     ui.notifications.warn("KRISTALLPUNK.Check.Warning.PresetGMOnly", { localize: true });
     preset = null;
   }
   const target = resolveTarget(actor, key);
-  if ( !target ) throw new Error(`Unknown check ${key}`);
+  if (!target) throw new Error(`Unknown check ${key}`);
 
   const system = actor.system;
   const cost = costRules.stamina({
@@ -69,7 +72,7 @@ export async function rollCheck(actor, key, options = {}) {
   // An unconscious figure cannot act at all. A check the stamina cannot pay for is only stopped while the
   // cost is calculated automatically; otherwise the cost is up to the table (#17).
   const autoCost = game.settings.get(SYSTEM_ID, "autoCost");
-  if ( !cost.possible && (autoCost || (cost.reason === "unconscious")) ) {
+  if (!cost.possible && (autoCost || cost.reason === "unconscious")) {
     const warning = cost.reason === "unconscious" ? "Unconscious" : "NotEnoughStamina";
     ui.notifications.warn(`KRISTALLPUNK.Check.Warning.${warning}`, { localize: true });
     return null;
@@ -79,53 +82,80 @@ export async function rollCheck(actor, key, options = {}) {
   let payments = options.cost ?? (autoCost ? cost.payments : []);
 
   let askPreset = false;
-  if ( dialog ) {
+  if (dialog) {
     const choice = await CheckDialog.wait({
-      label: target.label, base: target.base, grade, modifiers, helpers, messageMode,
+      label: target.label,
+      base: target.base,
+      grade,
+      modifiers,
+      helpers,
+      messageMode,
       cost: costForDialog(actor, target, cost, payments, autoCost)
     });
-    if ( !choice ) return null;
+    if (!choice) return null;
     ({ grade, modifiers, helpers, messageMode } = choice);
     payments = choice.cost;
     askPreset = choice.preset;
   }
 
+  // Convert payments into a better usable object format. Used to check whether payments have been overridden.
+  const computedPayments = {};
+  const chosenPayments = {};
+  Object.keys(CONFIG.KRISTALLPUNK.domains).forEach(domain => {
+    computedPayments[domain] = cost.payments.find(p => p.domain === domain)?.amount ?? 0;
+    chosenPayments[domain] = payments.find(p => p.domain === domain)?.amount ?? 0;
+  });
+
   // The message data keeps bonuses, penalties and helpers apart; it nets them via rules.check.pool
   const messageData = {
-    actor: actor.uuid, check: key, grade, base: target.base,
-    modifiers: modifiers.map(({ value, label = "" }) => ({ value, label })), helpers,
-    request: options.request ?? null
+    actor: actor.uuid,
+    check: key,
+    grade,
+    base: target.base,
+    modifiers: modifiers.map(({ value, label = "" }) => ({ value, label })),
+    helpers,
+    request: options.request ?? null,
+    costBreakdown: {
+      parts: autoCost ? cost.parts : [],
+      strained: autoCost && cost.strained,
+      overridden:
+        autoCost &&
+        Object.keys(CONFIG.KRISTALLPUNK.domains).some(domain => computedPayments[domain] !== chosenPayments[domain])
+    }
   };
   const data = new CheckMessageData(messageData);
   const pool = data.pool;
   // The GM chose to preset the dice; the pool size is only known now
-  if ( askPreset ) {
+  if (askPreset) {
     preset = await PresetDialog.wait({ label: target.label, dice: pool.dice });
-    if ( !preset ) return null;
+    if (!preset) return null;
   }
   const roll = preset ? await presetRoll(pool.dice, preset) : await new Roll(`${pool.dice}d6`).evaluate();
 
   // Consequences: the rolling client applies them at once, or the card keeps them open
   const autoApply = game.settings.get(SYSTEM_ID, "autoApply");
   payments = payments.filter(payment => payment.amount > 0);
-  if ( autoApply && payments.length ) payments = await payStamina(actor, payments);
+  if (autoApply && payments.length) payments = await payStamina(actor, payments);
   messageData.cost = payments;
-  messageData.applied = autoApply && (payments.length > 0);
+  messageData.applied = autoApply && payments.length > 0;
 
   const before = actor.system.conviction;
   const faces = roll.dice[0].results.filter(result => result.active).map(result => result.result);
   const { critical } = checkRules.evaluate({ faces, grade });
   const { delta } = convictionRules.consequences({ before, critical });
-  messageData.conviction = { before, change: (autoApply && delta) ? await shiftConviction(actor, delta) : 0 };
+  messageData.conviction = { before, change: autoApply && delta ? await shiftConviction(actor, delta) : 0 };
 
-  const message = await ChatMessage.implementation.create({
-    type: "check",
-    speaker: ChatMessage.implementation.getSpeaker({ actor }),
-    rolls: [roll],
-    sound: CONFIG.sounds.dice,
-    system: messageData
-  }, { messageMode });
-  if ( !message ) return null;
+  const message = await ChatMessage.implementation.create(
+    {
+      type: "check",
+      speaker: ChatMessage.implementation.getSpeaker({ actor }),
+      rolls: [roll],
+      sound: CONFIG.sounds.dice,
+      system: messageData
+    },
+    { messageMode }
+  );
+  if (!message) return null;
 
   return { roll, pool, result: message.system.result, cost: { ...cost, payments, auto: autoCost }, message };
 }
@@ -140,17 +170,17 @@ export async function rollCheck(actor, key, options = {}) {
  * @returns {Promise<Roll>}
  */
 async function presetRoll(dice, { sixes = 0, ones = 0 }) {
-  for ( const count of [sixes, ones] ) {
-    if ( !Number.isInteger(count) || (count < 0) ) throw new Error(`Invalid preset count ${count}`);
+  for (const count of [sixes, ones]) {
+    if (!Number.isInteger(count) || count < 0) throw new Error(`Invalid preset count ${count}`);
   }
-  if ( sixes + ones > dice ) throw new Error(`Preset of ${sixes + ones} dice exceeds the pool of ${dice}`);
+  if (sixes + ones > dice) throw new Error(`Preset of ${sixes + ones} dice exceeds the pool of ${dice}`);
   const random = () => CONFIG.Dice.randomUniform();
   const faces = [
     ...Array(sixes).fill(6),
     ...Array(ones).fill(1),
     ...Array.from({ length: dice - sixes - ones }, () => 2 + Math.floor(random() * 4))
   ];
-  for ( let i = faces.length - 1; i > 0; i-- ) {
+  for (let i = faces.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));
     [faces[i], faces[j]] = [faces[j], faces[i]];
   }
@@ -165,7 +195,7 @@ async function presetRoll(dice, { sixes = 0, ones = 0 }) {
 export async function rollWithFaces(faces) {
   // Evaluate without the manual dice prompt, then put the faces in place
   const roll = await new Roll(`${faces.length}d6`).evaluate({ allowInteractive: false });
-  roll.dice[0].results.forEach((result, index) => result.result = faces[index]);
+  roll.dice[0].results.forEach((result, index) => (result.result = faces[index]));
   roll._total = roll._evaluateTotal();
   return roll;
 }
@@ -198,7 +228,7 @@ export async function shiftConviction(actor, amount) {
   const { min, max } = convictionRules.LIMITS;
   const current = actor.system.conviction;
   const value = Math.min(max, Math.max(min, current + amount));
-  if ( value !== current ) await actor.update({ "system.conviction": value });
+  if (value !== current) await actor.update({ "system.conviction": value });
   return value - current;
 }
 
@@ -215,7 +245,7 @@ export async function shiftConviction(actor, amount) {
  *   strained: boolean, unconsciousAfter: boolean}}
  */
 function costForDialog(actor, target, cost, payments, autoCost) {
-  if ( target.domain === null ) return { fields: [], parts: [], strained: false, unconsciousAfter: false };
+  if (target.domain === null) return { fields: [], parts: [], strained: false, unconsciousAfter: false };
   const label = domain => actor.system.schema.fields.stamina.fields[domain].fields.value.label;
   const domains = autoCost ? payments.map(payment => payment.domain) : Object.keys(CONFIG.KRISTALLPUNK.domains);
   return {
@@ -238,14 +268,14 @@ function costForDialog(actor, target, cost, payments, autoCost) {
  */
 function resolveTarget(actor, key) {
   const { skills, attributes, derived } = CONFIG.KRISTALLPUNK;
-  if ( key in skills ) {
+  if (key in skills) {
     return {
       base: actor.system.skills[key].total,
       domain: attributes[skills[key].attribute].domain,
       label: game.i18n.localize(skills[key].label)
     };
   }
-  if ( key in derived ) {
+  if (key in derived) {
     return { base: actor.system.derived[key].value, domain: null, label: game.i18n.localize(derived[key].label) };
   }
   return null;
@@ -259,7 +289,7 @@ function resolveTarget(actor, key) {
  */
 export async function refundStamina(actor, payments) {
   const update = {};
-  for ( const { domain, amount } of payments ) {
+  for (const { domain, amount } of payments) {
     const { value, max } = actor.system.stamina[domain];
     update[`system.stamina.${domain}.value`] = Math.min(value + amount, Math.max(max, value));
   }

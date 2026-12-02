@@ -30,21 +30,21 @@ export function prepareStatusTracker(actor) {
   const domains = Object.keys(CONFIG.KRISTALLPUNK.domains).map(domain => {
     const { value, max } = system.stamina[domain];
     const staminaCells = [];
-    for ( let n = 0; n <= Math.max(max, value); n++ ) {
+    for (let n = 0; n <= Math.max(max, value); n++) {
       staminaCells.push({
         value: n,
         checked: n === value,
         overMax: n > max,
         // The bar only labels the current value and, unless it is reached, the maximum
-        number: (n === value) || (n === max) ? n : null,
+        number: n === value || n === max ? n : null,
         // Longer tick after every fifth point, like on a measuring cup
-        major: (n > 0) && (n % 5 === 0)
+        major: n > 0 && n % 5 === 0
       });
     }
 
     const woundField = fields.wounds.fields[domain];
     const woundCells = [];
-    for ( let n = woundField.max; n > woundField.min; n-- ) {
+    for (let n = woundField.max; n > woundField.min; n--) {
       woundCells.push({ value: n, checked: n === system.wounds[domain] });
     }
 
@@ -72,7 +72,7 @@ export function prepareStatusTracker(actor) {
 
   const convictionField = fields.conviction;
   const convictionCells = [];
-  for ( let n = convictionField.max; n >= convictionField.min; n-- ) {
+  for (let n = convictionField.max; n >= convictionField.min; n--) {
     const stage = CONFIG.KRISTALLPUNK.convictionStages[convictionStage(n)];
     convictionCells.push({
       value: n,
@@ -113,21 +113,21 @@ const lastFill = new WeakMap();
 export function activateStatusTracker(element, actor) {
   animateFill(element);
 
-  for ( const input of element.querySelectorAll(".status-tracker .track.wounds input") ) {
-    if ( input.dataset.trackerBound ) continue;
+  for (const input of element.querySelectorAll(".status-tracker .track.wounds input")) {
+    if (input.dataset.trackerBound) continue;
     input.dataset.trackerBound = "true";
 
     // A click checks the radio before the click handler runs, so remember the state beforehand
-    input.addEventListener("pointerdown", () => input.dataset.wasChecked = String(input.checked));
+    input.addEventListener("pointerdown", () => (input.dataset.wasChecked = String(input.checked)));
     input.addEventListener("click", event => {
       const wasChecked = input.dataset.wasChecked === "true";
       delete input.dataset.wasChecked;
-      if ( !wasChecked ) return;
+      if (!wasChecked) return;
       event.preventDefault();
       removeWound(actor, input);
     });
     input.addEventListener("keydown", event => {
-      if ( !["Delete", "Backspace"].includes(event.key) || !input.checked ) return;
+      if (!["Delete", "Backspace"].includes(event.key) || !input.checked) return;
       event.preventDefault();
       removeWound(actor, input);
     });
@@ -142,15 +142,18 @@ function animateFill(element) {
   const previous = lastFill.get(element) ?? {};
   const current = {};
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  for ( const fill of element.querySelectorAll(".status-tracker .track.stamina .fill") ) {
+  for (const fill of element.querySelectorAll(".status-tracker .track.stamina .fill")) {
     const domain = fill.dataset.domain;
     const target = { left: Number(fill.dataset.left), width: Number(fill.dataset.width) };
     const from = previous[domain];
-    if ( from && !reducedMotion && ((from.left !== target.left) || (from.width !== target.width)) ) {
-      fill.animate([
-        { left: `${from.left}%`, width: `${from.width}%` },
-        { left: `${target.left}%`, width: `${target.width}%` }
-      ], { duration: 300, easing: "ease-out" });
+    if (from && !reducedMotion && (from.left !== target.left || from.width !== target.width)) {
+      fill.animate(
+        [
+          { left: `${from.left}%`, width: `${from.width}%` },
+          { left: `${target.left}%`, width: `${target.width}%` }
+        ],
+        { duration: 300, easing: "ease-out" }
+      );
     }
     current[domain] = target;
   }

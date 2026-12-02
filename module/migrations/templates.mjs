@@ -19,22 +19,23 @@ export async function gatherTemplates({ type, pack, variant = () => null, fields
   const templates = new Map();
   const add = (entry, source, inSystemPack = false) => {
     const key = entry.name.toLowerCase();
-    if ( !templates.has(key) ) templates.set(key, []);
+    if (!templates.has(key)) templates.set(key, []);
     const list = templates.get(key);
     const value = variant(entry) ?? null;
-    if ( !list.some(other => other.variant === value) ) list.push({ uuid: entry.uuid, variant: value, source, inSystemPack, entry });
+    if (!list.some(other => other.variant === value))
+      list.push({ uuid: entry.uuid, variant: value, source, inSystemPack, entry });
   };
 
   const systemPack = game.packs.get(pack);
-  const otherPacks = game.packs.filter(other => (other.documentName === "Item") && (other !== systemPack));
+  const otherPacks = game.packs.filter(other => other.documentName === "Item" && other !== systemPack);
   const fromPack = async compendium => {
     const index = await compendium.getIndex({ fields: ["type", ...fields] });
-    for ( const entry of index ) if ( entry.type === type ) add(entry, compendium.title, compendium === systemPack);
+    for (const entry of index) if (entry.type === type) add(entry, compendium.title, compendium === systemPack);
   };
 
-  if ( systemPack ) await fromPack(systemPack);
+  if (systemPack) await fromPack(systemPack);
   const world = game.i18n.localize("KRISTALLPUNK.Cleanup.World");
-  for ( const item of game.items ) if ( item.type === type ) add(item, world);
-  for ( const compendium of otherPacks ) await fromPack(compendium);
+  for (const item of game.items) if (item.type === type) add(item, world);
+  for (const compendium of otherPacks) await fromPack(compendium);
   return templates;
 }

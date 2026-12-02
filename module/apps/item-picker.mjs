@@ -45,31 +45,47 @@ const lower = text => (text ?? "").trim().toLowerCase();
 export async function pickItem(actor, type, anchor, { domain } = {}) {
   const { getProperty } = foundry.utils;
   const templates = await gatherTemplates({
-    type, pack: PICKER_PACKS[type], fields: FIELDS[type] ?? [],
+    type,
+    pack: PICKER_PACKS[type],
+    fields: FIELDS[type] ?? [],
     // Competences of the same name for different skills are different competences
     variant: type === "competence" ? entry => getProperty(entry, "system.skill") ?? null : undefined
   });
-  const found = [...templates.values()].flat()
-    .filter(({ entry }) => !domain || (getProperty(entry, "system.domain") === domain));
-  const check = await checkerFor(actor, type, found.map(({ entry }) => entry));
+  const found = [...templates.values()]
+    .flat()
+    .filter(({ entry }) => !domain || getProperty(entry, "system.domain") === domain);
+  const check = await checkerFor(
+    actor,
+    type,
+    found.map(({ entry }) => entry)
+  );
 
-  const entries = found.map(({ uuid, source, inSystemPack, entry }) => ({
-    id: uuid,
-    label: entry.name,
-    hint: [check.hint(entry), inSystemPack ? null : source].filter(Boolean).join(" · "),
-    warning: check.warning(entry) ?? undefined
-  })).sort((a, b) => a.label.localeCompare(b.label, game.i18n.lang));
+  const entries = found
+    .map(({ uuid, source, inSystemPack, entry }) => ({
+      id: uuid,
+      label: entry.name,
+      hint: [check.hint(entry), inSystemPack ? null : source].filter(Boolean).join(" · "),
+      warning: check.warning(entry) ?? undefined
+    }))
+    .sort((a, b) => a.label.localeCompare(b.label, game.i18n.lang));
 
   const typeLabel = game.i18n.localize(CONFIG.Item.typeLabels[type]);
   const result = await openPicker({
-    anchor, entries,
-    pinned: [{ id: "create", label: game.i18n.format("KRISTALLPUNK.Picker.Create", { type: typeLabel }), icon: "fa-solid fa-plus" }]
+    anchor,
+    entries,
+    pinned: [
+      {
+        id: "create",
+        label: game.i18n.format("KRISTALLPUNK.Picker.Create", { type: typeLabel }),
+        icon: "fa-solid fa-plus"
+      }
+    ]
   });
-  if ( !result ) return null;
-  if ( result.pinned === "create" ) return "created";
+  if (!result) return null;
+  if (result.pinned === "create") return "created";
 
   const template = await fromUuid(result.entry);
-  if ( !template ) return null;
+  if (!template) return null;
   await actor.createEmbeddedDocuments("Item", [game.items.fromCompendium(template, { clearFolder: true })]);
   return "added";
 }
@@ -84,53 +100,64 @@ export async function pickItem(actor, type, anchor, { domain } = {}) {
 async function checkerFor(actor, type, candidates) {
   const { getProperty } = foundry.utils;
   const owned = actor.itemTypes[type] ?? [];
-  const has = entry => owned.some(item => (lower(item.name) === lower(entry.name))
-    && ((type !== "competence") || (item.system.skill === getProperty(entry, "system.skill"))));
+  const has = entry =>
+    owned.some(
+      item =>
+        lower(item.name) === lower(entry.name) &&
+        (type !== "competence" || item.system.skill === getProperty(entry, "system.skill"))
+    );
   const hasWarning = entry => (has(entry) ? game.i18n.localize("KRISTALLPUNK.Picker.Owned") : null);
 
-  switch ( type ) {
-    case "competence": return {
-      hint: entry => {
-        const skill = CONFIG.KRISTALLPUNK.skills[getProperty(entry, "system.skill")];
-        return skill ? game.i18n.localize(skill.label) : null;
-      },
-      warning: hasWarning
-    };
+  switch (type) {
+    case "competence":
+      return {
+        hint: entry => {
+          const skill = CONFIG.KRISTALLPUNK.skills[getProperty(entry, "system.skill")];
+          return skill ? game.i18n.localize(skill.label) : null;
+        },
+        warning: hasWarning
+      };
 
-    case "innateTrait": return {
-      hint: () => null,
-      warning: entry => {
-        if ( has(entry) ) return hasWarning(entry);
-        const excludes = new Set([...(getProperty(entry, "system.excludes") ?? [])].map(lower));
-        const other = owned.find(item => excludes.has(lower(item.name))
-          || [...item.system.excludes].map(lower).includes(lower(entry.name)));
-        return other ? game.i18n.format("KRISTALLPUNK.Picker.Excludes", { other: other.name }) : null;
-      }
-    };
+    case "innateTrait":
+      return {
+        hint: () => null,
+        warning: entry => {
+          if (has(entry)) return hasWarning(entry);
+          const excludes = new Set([...(getProperty(entry, "system.excludes") ?? [])].map(lower));
+          const other = owned.find(
+            item => excludes.has(lower(item.name)) || [...item.system.excludes].map(lower).includes(lower(entry.name))
+          );
+          return other ? game.i18n.format("KRISTALLPUNK.Picker.Excludes", { other: other.name }) : null;
+        }
+      };
 
     case "profession": {
       // Names of the callings the professions belong to, resolved once per calling
       const callingNames = new Map();
       const uuids = new Set(candidates.map(entry => getProperty(entry, "system.calling")).filter(Boolean));
-      for ( const uuid of uuids ) callingNames.set(uuid, (await fromUuid(uuid))?.name ?? null);
+      for (const uuid of uuids) callingNames.set(uuid, (await fromUuid(uuid))?.name ?? null);
       const callingOf = entry => callingNames.get(getProperty(entry, "system.calling")) ?? null;
       const ownCalling = actor.itemTypes.calling[0]?.name;
       return {
         hint: callingOf,
         warning: entry => {
-          if ( has(entry) ) return hasWarning(entry);
+          if (has(entry)) return hasWarning(entry);
           const calling = callingOf(entry);
-          return (ownCalling && calling && (lower(calling) !== lower(ownCalling)))
-            ? game.i18n.format("KRISTALLPUNK.Picker.OtherCalling", { calling }) : null;
+          return ownCalling && calling && lower(calling) !== lower(ownCalling)
+            ? game.i18n.format("KRISTALLPUNK.Picker.OtherCalling", { calling })
+            : null;
         }
       };
     }
 
-    case "protection": return {
-      hint: entry => game.i18n.format("KRISTALLPUNK.Picker.Rating", { value: getProperty(entry, "system.rating") ?? 0 }),
-      warning: hasWarning
-    };
+    case "protection":
+      return {
+        hint: entry =>
+          game.i18n.format("KRISTALLPUNK.Picker.Rating", { value: getProperty(entry, "system.rating") ?? 0 }),
+        warning: hasWarning
+      };
 
-    default: return { hint: () => null, warning: hasWarning };
+    default:
+      return { hint: () => null, warning: hasWarning };
   }
 }

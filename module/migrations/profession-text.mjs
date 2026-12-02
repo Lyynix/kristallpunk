@@ -26,8 +26,12 @@ const MIN_LENGTH = 4;
  * @returns {string[]}
  */
 function wordsOf(text) {
-  return text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase()
-    .split(/[^\p{L}\p{N}]+/u).filter(word => word.length >= MIN_LENGTH);
+  return text
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(word => word.length >= MIN_LENGTH);
 }
 
 /**
@@ -39,7 +43,7 @@ function wordsOf(text) {
 function sameWord(a, b) {
   const stem = word => word.replace(ENDINGS, "");
   const [x, y] = [stem(a), stem(b)];
-  if ( Math.min(x.length, y.length) < MIN_LENGTH ) return a === b;
+  if (Math.min(x.length, y.length) < MIN_LENGTH) return a === b;
   return x.startsWith(y) || y.startsWith(x);
 }
 
@@ -52,26 +56,27 @@ function sameWord(a, b) {
  */
 export function matchProfessionText(text, { callings, professions }) {
   const none = { calling: null, profession: null, candidates: [] };
-  if ( typeof text !== "string" ) return none;
+  if (typeof text !== "string") return none;
   const words = wordsOf(text);
-  if ( !words.length ) return none;
+  if (!words.length) return none;
   const used = new Set();
-  const indexOf = (word, free = true) => words.findIndex((other, i) => (!free || !used.has(i)) && sameWord(word, other));
+  const indexOf = (word, free = true) =>
+    words.findIndex((other, i) => (!free || !used.has(i)) && sameWord(word, other));
 
   // 1. Professions with all their words
   const full = professions.filter(name => {
     const nameWords = wordsOf(name);
     return nameWords.length && nameWords.every(word => indexOf(word, false) >= 0);
   });
-  for ( const name of full ) for ( const word of wordsOf(name) ) used.add(indexOf(word, false));
+  for (const name of full) for (const word of wordsOf(name)) used.add(indexOf(word, false));
 
   // 2. Callings among the words left
   let calling = null;
-  for ( const name of callings ) {
+  for (const name of callings) {
     const nameWords = wordsOf(name);
-    if ( !nameWords.length ) continue;
+    if (!nameWords.length) continue;
     const found = nameWords.map(word => indexOf(word));
-    if ( found.every(i => i >= 0) ) {
+    if (found.every(i => i >= 0)) {
       found.forEach(i => used.add(i));
       calling = name;
       break;
@@ -79,10 +84,12 @@ export function matchProfessionText(text, { callings, professions }) {
   }
 
   // 3. Professions by their first word only
-  const found = full.length ? full : professions.filter(name => {
-    const [first] = wordsOf(name);
-    return first && (indexOf(first) >= 0);
-  });
+  const found = full.length
+    ? full
+    : professions.filter(name => {
+        const [first] = wordsOf(name);
+        return first && indexOf(first) >= 0;
+      });
 
   return found.length === 1
     ? { calling, profession: found[0], candidates: [] }

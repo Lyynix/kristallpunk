@@ -33,7 +33,7 @@ function namesOf(actor) {
  * @returns {boolean}
  */
 export function needs(actor) {
-  if ( actor.type !== "protagonist" ) return false;
+  if (actor.type !== "protagonist") return false;
   const source = actor.isToken ? actor.token.delta?._source.system : actor._source.system;
   return (source?.innateTraits ?? []).some(name => name?.trim());
 }
@@ -56,21 +56,25 @@ export function preview(actor, { templates }) {
   const { escapeHTML } = foundry.utils;
   const plan = namesOf(actor).map(name => ({ name, template: templates.get(name.toLowerCase())?.[0] ?? null }));
   const describe = entry => escapeHTML(entry.template ? `${entry.name} (${entry.template.source})` : entry.name);
-  const lines = [{
-    text: game.i18n.format("KRISTALLPUNK.Cleanup.InnateTraits", { count: plan.length }),
-    details: plan.map(describe).join("<br>")
-  }];
+  const lines = [
+    {
+      text: game.i18n.format("KRISTALLPUNK.Cleanup.InnateTraits", { count: plan.length }),
+      details: plan.map(describe).join("<br>")
+    }
+  ];
   const fromTemplate = plan.filter(entry => entry.template);
-  if ( fromTemplate.length ) lines.push({
-    text: game.i18n.format("KRISTALLPUNK.Cleanup.InnateTraitsFromTemplate", { count: fromTemplate.length }),
-    details: fromTemplate.map(describe).join("<br>")
-  });
+  if (fromTemplate.length)
+    lines.push({
+      text: game.i18n.format("KRISTALLPUNK.Cleanup.InnateTraitsFromTemplate", { count: fromTemplate.length }),
+      details: fromTemplate.map(describe).join("<br>")
+    });
   const without = plan.filter(entry => !entry.template);
-  if ( without.length ) lines.push({
-    text: game.i18n.format("KRISTALLPUNK.Cleanup.InnateTraitsWithoutTemplate", { count: without.length }),
-    details: without.map(describe).join("<br>"),
-    warning: true
-  });
+  if (without.length)
+    lines.push({
+      text: game.i18n.format("KRISTALLPUNK.Cleanup.InnateTraitsWithoutTemplate", { count: without.length }),
+      details: without.map(describe).join("<br>"),
+      warning: true
+    });
   return lines;
 }
 
@@ -83,25 +87,26 @@ export function preview(actor, { templates }) {
  */
 export async function migrate(actor, { templates }) {
   const created = [];
-  for ( const name of namesOf(actor) ) {
+  for (const name of namesOf(actor)) {
     const template = templates.get(name.toLowerCase())?.[0];
     const source = template ? await fromUuid(template.uuid) : null;
     const data = source
       ? game.items.fromCompendium(source, { clearFolder: true, keepId: false })
       : { name, type: "innateTrait" };
     const [item] = await actor.createEmbeddedDocuments("Item", [data]);
-    if ( item ) created.push(item);
-    else ui.notifications.warn(game.i18n.format("KRISTALLPUNK.Cleanup.InnateTraitSkipped", { name, actor: actor.name }));
+    if (item) created.push(item);
+    else
+      ui.notifications.warn(game.i18n.format("KRISTALLPUNK.Cleanup.InnateTraitSkipped", { name, actor: actor.name }));
   }
 
   // The points the new traits give, by attribute and skill
   const points = { attributes: {}, skills: {} };
-  for ( const item of created ) {
-    for ( const effect of item.effects ) {
-      for ( const change of effect.system.changes ) {
+  for (const item of created) {
+    for (const effect of item.effects) {
+      for (const change of effect.system.changes) {
         const match = change.key.match(/^system\.(attributes|skills)\.(\w+)\.mod$/);
         const value = Number(change.value);
-        if ( !match || (change.type !== "add") || !Number.isFinite(value) ) continue;
+        if (!match || change.type !== "add" || !Number.isFinite(value)) continue;
         points[match[1]][match[2]] = (points[match[1]][match[2]] ?? 0) + value;
       }
     }
@@ -109,16 +114,16 @@ export async function migrate(actor, { templates }) {
 
   const stored = actor._source.system;
   const update = { "system.innateTraits": ["", "", ""] };
-  for ( const [key, value] of Object.entries(points.attributes) ) {
+  for (const [key, value] of Object.entries(points.attributes)) {
     update[`system.attributes.${key}.mod`] = (stored.attributes[key]?.mod ?? 0) - value;
   }
-  for ( const [key, value] of Object.entries(points.skills) ) {
+  for (const [key, value] of Object.entries(points.skills)) {
     const skill = stored.skills[key];
-    if ( !skill ) continue;
+    if (!skill) continue;
     const current = skill.value ?? 0;
     const fromValue = Math.min(current, value);
-    if ( skill.value !== null ) update[`system.skills.${key}.value`] = current - fromValue;
-    if ( value > fromValue ) update[`system.skills.${key}.mod`] = skill.mod - (value - fromValue);
+    if (skill.value !== null) update[`system.skills.${key}.value`] = current - fromValue;
+    if (value > fromValue) update[`system.skills.${key}.mod`] = skill.mod - (value - fromValue);
   }
   await actor.update(update);
 }

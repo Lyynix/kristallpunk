@@ -1,7 +1,16 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
-  attributeTotal, courage, crystalEcho, insight, protection, protectionValue, resilience, skillTotal, staminaMax, toughness
+  attributeTotal,
+  courage,
+  crystalEcho,
+  insight,
+  protection,
+  protectionValue,
+  resilience,
+  skillTotal,
+  staminaMax,
+  toughness
 } from "../../module/rules/derived.mjs";
 
 describe("attributeTotal", () => {
@@ -97,7 +106,10 @@ describe("courage, crystalEcho, insight", () => {
 });
 
 describe("toughness and resilience", () => {
-  for ( const [name, fn] of [["toughness", toughness], ["resilience", resilience]] ) {
+  for (const [name, fn] of [
+    ["toughness", toughness],
+    ["resilience", resilience]
+  ]) {
     it(`${name} halves an even stamina maximum`, () => {
       assert.equal(fn({ staminaMax: 12 }), 6);
     });

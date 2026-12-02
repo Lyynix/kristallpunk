@@ -19,17 +19,17 @@ const [command, ...names] = process.argv.slice(2);
 const { packs = [] } = JSON.parse(await readFile("system.json", "utf8"));
 const selected = names.length ? packs.filter(pack => names.includes(pack.name)) : packs;
 
-if ( !["pack", "unpack"].includes(command) ) {
+if (!["pack", "unpack"].includes(command)) {
   console.error("Usage: node tools/packs.mjs pack|unpack [name …]");
   process.exit(1);
 }
-for ( const name of names ) {
-  if ( !packs.some(pack => pack.name === name) ) console.warn(`No pack "${name}" in system.json`);
+for (const name of names) {
+  if (!packs.some(pack => pack.name === name)) console.warn(`No pack "${name}" in system.json`);
 }
 
-for ( const pack of selected ) {
+for (const pack of selected) {
   const source = join(SOURCE, pack.name);
-  if ( command === "pack" ) {
+  if (command === "pack") {
     await mkdir(source, { recursive: true });
     await compilePack(source, pack.path, { log: true });
   } else {
@@ -52,8 +52,14 @@ for ( const pack of selected ) {
  * @returns {string}
  */
 function slug(name = "") {
-  return name.toLowerCase()
-    .replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss")
-    .replace(/[^a-z0-9]+/g, "_")
-    .replace(/^_+|_+$/g, "") || "document";
+  return (
+    name
+      .toLowerCase()
+      .replace(/ä/g, "ae")
+      .replace(/ö/g, "oe")
+      .replace(/ü/g, "ue")
+      .replace(/ß/g, "ss")
+      .replace(/[^a-z0-9]+/g, "_")
+      .replace(/^_+|_+$/g, "") || "document"
+  );
 }

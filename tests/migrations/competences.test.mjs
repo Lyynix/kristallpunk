@@ -27,8 +27,9 @@ describe("parseCompetences (#46)", () => {
   });
 
   it("takes both a specification and a skill", () => {
-    assert.deepEqual(parse("Waffenmeister (Säbel) (Nahkampf)"),
-      [{ name: "Waffenmeister", skill: "meleeCombat", specification: "Säbel" }]);
+    assert.deepEqual(parse("Waffenmeister (Säbel) (Nahkampf)"), [
+      { name: "Waffenmeister", skill: "meleeCombat", specification: "Säbel" }
+    ]);
   });
 
   it("recognizes skills regardless of case", () => {
@@ -40,13 +41,21 @@ describe("parseCompetences (#46)", () => {
   });
 
   it("removes list marks", () => {
-    assert.deepEqual(parse("- Schleichen\n• Wegfindung\n* Navigation").map(entry => entry.name),
-      ["Schleichen", "Wegfindung", "Navigation"]);
+    assert.deepEqual(
+      parse("- Schleichen\n• Wegfindung\n* Navigation").map(entry => entry.name),
+      ["Schleichen", "Wegfindung", "Navigation"]
+    );
   });
 
   it("takes one competence per line, skipping empty lines and surrounding spaces", () => {
     const result = parse("  Schleichen (Heimlichkeit)  \r\n\r\n   \nWegfindung (Orientierung)\n");
-    assert.deepEqual(result.map(entry => [entry.name, entry.skill]), [["Schleichen", "stealth"], ["Wegfindung", "orientation"]]);
+    assert.deepEqual(
+      result.map(entry => [entry.name, entry.skill]),
+      [
+        ["Schleichen", "stealth"],
+        ["Wegfindung", "orientation"]
+      ]
+    );
   });
 
   it("returns nothing for empty text", () => {

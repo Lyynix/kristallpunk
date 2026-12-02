@@ -14,16 +14,24 @@ export function effectTargets() {
   const localize = key => game.i18n.localize(key);
   const targets = [];
   const add = (group, entries) => {
-    for ( const [key, label] of entries ) targets.push({ key: `system.${key}`, label, group: localize(group) });
+    for (const [key, label] of entries) targets.push({ key: `system.${key}`, label, group: localize(group) });
   };
-  add("KRISTALLPUNK.Sheet.Attributes", Object.entries(attributes)
-    .map(([key, config]) => [`attributes.${key}.mod`, localize(config.label)]));
-  add("KRISTALLPUNK.Sheet.Skills", Object.entries(skills)
-    .map(([key, config]) => [`skills.${key}.mod`, localize(config.label)]));
-  add("KRISTALLPUNK.Sheet.Stamina", Object.keys(domains)
-    .map(domain => [`stamina.${domain}.maxMod`, staminaMaxLabel(domain)]));
-  add("KRISTALLPUNK.Sheet.Derived", Object.entries(derived)
-    .map(([key, config]) => [`derived.${key}.mod`, localize(config.label)]));
+  add(
+    "KRISTALLPUNK.Sheet.Attributes",
+    Object.entries(attributes).map(([key, config]) => [`attributes.${key}.mod`, localize(config.label)])
+  );
+  add(
+    "KRISTALLPUNK.Sheet.Skills",
+    Object.entries(skills).map(([key, config]) => [`skills.${key}.mod`, localize(config.label)])
+  );
+  add(
+    "KRISTALLPUNK.Sheet.Stamina",
+    Object.keys(domains).map(domain => [`stamina.${domain}.maxMod`, staminaMaxLabel(domain)])
+  );
+  add(
+    "KRISTALLPUNK.Sheet.Derived",
+    Object.entries(derived).map(([key, config]) => [`derived.${key}.mod`, localize(config.label)])
+  );
   return targets;
 }
 
@@ -43,11 +51,15 @@ export function targetLabel(key) {
  */
 export function describeChange(change) {
   const label = targetLabel(change.key);
-  if ( change.type === "add" ) {
+  if (change.type === "add") {
     const value = Number(change.value);
-    if ( Number.isFinite(value) ) return `${label} ${value > 0 ? "+" : ""}${value}`;
+    if (Number.isFinite(value)) return `${label} ${value > 0 ? "+" : ""}${value}`;
   }
-  return game.i18n.format("KRISTALLPUNK.Effects.OtherChange", { label, type: changeTypeLabel(change.type), value: change.value });
+  return game.i18n.format("KRISTALLPUNK.Effects.OtherChange", {
+    label,
+    type: changeTypeLabel(change.type),
+    value: change.value
+  });
 }
 
 /**
@@ -78,13 +90,13 @@ function staminaMaxLabel(domain) {
 export function registerEffectTargetHooks() {
   Hooks.on("renderActiveEffectConfig", (app, element) => {
     const inputs = element.querySelectorAll('input[name^="system.changes."][name$=".key"]');
-    if ( !inputs.length ) return;
+    if (!inputs.length) return;
     const id = `${app.id}-kristallpunk-targets`;
     let list = element.querySelector(`datalist#${CSS.escape(id)}`);
-    if ( !list ) {
+    if (!list) {
       list = document.createElement("datalist");
       list.id = id;
-      for ( const target of effectTargets() ) {
+      for (const target of effectTargets()) {
         const option = document.createElement("option");
         option.value = target.key;
         option.label = `${target.group}: ${target.label}`;
@@ -95,10 +107,10 @@ export function registerEffectTargetHooks() {
     const labels = new Map(effectTargets().map(target => [target.key, target.label]));
     const showLabel = input => {
       const label = labels.get(input.value);
-      if ( label ) input.dataset.tooltip = label;
+      if (label) input.dataset.tooltip = label;
       else delete input.dataset.tooltip;
     };
-    for ( const input of inputs ) {
+    for (const input of inputs) {
       input.setAttribute("list", id);
       input.setAttribute("autocomplete", "off");
       showLabel(input);

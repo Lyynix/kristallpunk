@@ -1,6 +1,6 @@
 /**
  * Where a value comes from (#43): the parts of a modifier and the tooltip text that explains a value.
- * Used by the character sheet; built so the token hotbar can use it too.
+ * Used by the character sheet and check card (#69); built so the token hotbar can use it too.
  */
 
 import { changeTypeLabel } from "../data/effect-targets.mjs";
@@ -18,11 +18,11 @@ import { changeTypeLabel } from "../data/effect-targets.mjs";
 export function modifierParts(actor, path) {
   const key = `system.${path}`;
   const parts = [];
-  for ( const effect of actor.appliedEffects ) {
-    for ( const change of effect.system.changes ) {
-      if ( (change.key !== key) || ((change.phase ?? "initial") !== "initial") ) continue;
+  for (const effect of actor.appliedEffects) {
+    for (const change of effect.system.changes) {
+      if (change.key !== key || (change.phase ?? "initial") !== "initial") continue;
       const label = effectLabel(effect);
-      if ( change.type === "add" ) {
+      if (change.type === "add") {
         const value = Number(change.value);
         parts.push({ label, value: Number.isFinite(value) ? value : null, type: null });
       } else {
@@ -31,7 +31,7 @@ export function modifierParts(actor, path) {
     }
   }
   const manual = foundry.utils.getProperty(actor._source.system, path) ?? 0;
-  if ( manual ) parts.push({ label: game.i18n.localize("KRISTALLPUNK.Sheet.Column.Mod"), value: manual, type: null });
+  if (manual) parts.push({ label: game.i18n.localize("KRISTALLPUNK.Sheet.Column.Mod"), value: manual, type: null });
   return parts;
 }
 
@@ -42,8 +42,8 @@ export function modifierParts(actor, path) {
  */
 function effectLabel(effect) {
   const item = effect.parent instanceof foundry.documents.Item ? effect.parent : null;
-  if ( !item || (item.name === effect.name) ) return effect.name;
-  return game.i18n.format("KRISTALLPUNK.Sheet.Breakdown.FromItem", { effect: effect.name, item: item.name });
+  if (!item || item.name === effect.name) return effect.name;
+  return game.i18n.format("KRISTALLPUNK.Breakdown.FromItem", { effect: effect.name, item: item.name });
 }
 
 /**
@@ -67,35 +67,38 @@ function effectLabel(effect) {
  */
 export function breakdown({ terms, base, mod = 0, parts = [], limits }) {
   const { escapeHTML } = foundry.utils;
-  const term = ({ label, value }) => game.i18n.format("KRISTALLPUNK.Sheet.Breakdown.Term", { label: escapeHTML(label), value });
+  const term = ({ label, value }) =>
+    game.i18n.format("KRISTALLPUNK.Breakdown.Term", { label: escapeHTML(label), value });
   let text = terms.map(entry => (typeof entry === "string" ? entry : term(entry))).join(" + ");
-  if ( terms.length && ((terms.length > 1) || (typeof terms[0] === "string") || (terms[0]?.value !== base)) ) {
-    text = game.i18n.format("KRISTALLPUNK.Sheet.Breakdown.Result", { terms: text, result: base });
+  if (terms.length && (terms.length > 1 || typeof terms[0] === "string" || terms[0]?.value !== base)) {
+    text = game.i18n.format("KRISTALLPUNK.Breakdown.Result", { terms: text, result: base });
   }
 
   // A modifier without known parts, e.g. from effects of a later phase, still shows up
-  if ( !parts.length && mod ) parts = [{ label: game.i18n.localize("KRISTALLPUNK.Sheet.Column.Mod"), value: mod, type: null }];
+  if (!parts.length && mod)
+    parts = [{ label: game.i18n.localize("KRISTALLPUNK.Sheet.Column.Mod"), value: mod, type: null }];
   const raw = base + mod;
-  if ( parts.length ) {
-    const mods = parts.map(part => (part.type === null
-      ? term({ label: part.label, value: signed(part.value) })
-      : term({ label: part.label, value: escapeHTML(part.type) })));
+  if (parts.length) {
+    const mods = parts.map(part =>
+      part.type === null
+        ? term({ label: part.label, value: signed(part.value) })
+        : term({ label: part.label, value: escapeHTML(part.type) })
+    );
     // One line each: the base computation if any (attributes have none, #47), every part, then the result
     const lines = terms.length ? [text, ...mods] : mods;
-    lines.push(game.i18n.format("KRISTALLPUNK.Sheet.Breakdown.Total", { total: raw }));
+    lines.push(game.i18n.format("KRISTALLPUNK.Breakdown.Total", { total: raw }));
     text = lines.join("<br>");
-  }
-  else if ( !terms.length ) text = game.i18n.localize("KRISTALLPUNK.Sheet.Breakdown.Nothing");
+  } else if (!terms.length) text = game.i18n.localize("KRISTALLPUNK.Breakdown.Nothing");
 
   let value = raw;
-  if ( limits ) {
+  if (limits) {
     value = Math.min(limits.max, Math.max(limits.min, raw));
-    if ( value !== raw ) {
+    if (value !== raw) {
       const key = value === limits.max ? "CappedMax" : "CappedMin";
-      text += `<br>${game.i18n.format(`KRISTALLPUNK.Sheet.Breakdown.${key}`, { limit: value, raw, value })}`;
+      text += `<br>${game.i18n.format(`KRISTALLPUNK.Breakdown.${key}`, { limit: value, raw, value })}`;
     }
   }
-  return { text, value, detailed: (parts.length > 0) || (value !== raw) };
+  return { text, value, detailed: parts.length > 0 || value !== raw };
 }
 
 /**

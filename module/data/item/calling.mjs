@@ -17,7 +17,7 @@ export default class CallingData extends ItemDataModel {
    * @returns {string[]}  Localized warnings.
    */
   conflictsOn(actor, callings = actor.itemTypes.calling) {
-    if ( callings.length < 2 ) return [];
+    if (callings.length < 2) return [];
     return [game.i18n.format("KRISTALLPUNK.Item.Calling.TooMany", { count: callings.length })];
   }
 
@@ -26,9 +26,10 @@ export default class CallingData extends ItemDataModel {
    * @override
    */
   async _preCreate(data, options, user) {
-    if ( (await super._preCreate(data, options, user)) === false ) return false;
+    if ((await super._preCreate(data, options, user)) === false) return false;
     const actor = this.parent.parent;
-    if ( !(actor instanceof foundry.documents.Actor) || (user.id !== game.user.id) ) return;
-    for ( const warning of this.conflictsOn(actor, [...actor.itemTypes.calling, this.parent]) ) ui.notifications.warn(warning);
+    if (!(actor instanceof foundry.documents.Actor) || user.id !== game.user.id) return;
+    for (const warning of this.conflictsOn(actor, [...actor.itemTypes.calling, this.parent]))
+      ui.notifications.warn(warning);
   }
 }

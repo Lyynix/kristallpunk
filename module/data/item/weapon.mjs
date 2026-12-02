@@ -31,13 +31,18 @@ export default class WeaponData extends ItemDataModel {
     return {
       ...super.defineSchema(),
       skill: new StringField({
-        required: true, blank: false, initial: "meleeCombat",
+        required: true,
+        blank: false,
+        initial: "meleeCombat",
         choices: () => Object.fromEntries(WeaponData.SKILLS.map(key => [key, CONFIG.KRISTALLPUNK.skills[key].label]))
       }),
       damage: number(1, 0),
       damageDomain: new StringField({
-        required: true, blank: false, initial: "body",
-        choices: () => Object.fromEntries(Object.entries(CONFIG.KRISTALLPUNK.domains).map(([key, { label }]) => [key, label]))
+        required: true,
+        blank: false,
+        initial: "body",
+        choices: () =>
+          Object.fromEntries(Object.entries(CONFIG.KRISTALLPUNK.domains).map(([key, { label }]) => [key, label]))
       }),
       // Bonus dice when attacking with it; a weapon may also hinder
       attackBonus: number(0),
@@ -62,8 +67,9 @@ export default class WeaponData extends ItemDataModel {
    */
   async _preCreate(data, options, user) {
     const Item = foundry.documents.Item;
-    const ownImage = data.img && (data.img !== Item.DEFAULT_ICON);
-    if ( (await super._preCreate(data, options, user)) === false ) return false;
-    if ( !ownImage ) this.parent.updateSource({ img: this.constructor.SKILL_IMAGES[this.skill] ?? this.constructor.DEFAULT_IMAGE });
+    const ownImage = data.img && data.img !== Item.DEFAULT_ICON;
+    if ((await super._preCreate(data, options, user)) === false) return false;
+    if (!ownImage)
+      this.parent.updateSource({ img: this.constructor.SKILL_IMAGES[this.skill] ?? this.constructor.DEFAULT_IMAGE });
   }
 }

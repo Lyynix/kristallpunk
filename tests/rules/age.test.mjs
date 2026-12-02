@@ -11,12 +11,16 @@ describe("ageGroup", () => {
 
   it("places ages on both edges of every range", () => {
     const cases = [
-      [15, "youth"], [20, "youth"],
-      [21, "adult"], [45, "adult"],
-      [46, "mature"], [65, "mature"],
-      [66, "elder"], [120, "elder"]
+      [15, "youth"],
+      [20, "youth"],
+      [21, "adult"],
+      [45, "adult"],
+      [46, "mature"],
+      [65, "mature"],
+      [66, "elder"],
+      [120, "elder"]
     ];
-    for ( const [age, group] of cases ) assert.equal(ageGroup(age), group, `age ${age}`);
+    for (const [age, group] of cases) assert.equal(ageGroup(age), group, `age ${age}`);
   });
 
   it("counts ages below the youngest range as youth", () => {
@@ -25,10 +29,10 @@ describe("ageGroup", () => {
   });
 
   it("covers every age from 15 on without gaps", () => {
-    for ( let age = 15; age <= 100; age++ ) {
+    for (let age = 15; age <= 100; age++) {
       const group = ageGroup(age);
       const { min, max } = AGE_GROUPS[group];
-      assert.ok((age >= min) && ((max === null) || (age <= max)), `age ${age} in ${group}`);
+      assert.ok(age >= min && (max === null || age <= max), `age ${age} in ${group}`);
     }
   });
 

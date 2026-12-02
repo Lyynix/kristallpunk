@@ -44,12 +44,18 @@ export default class InnateTraitData extends ItemDataModel {
    */
   conflictsOn(actor, traits = actor.itemTypes.innateTrait) {
     const others = traits.filter(trait => trait !== this.parent);
-    const warnings = others.filter(other => this.excludesTrait(other)).map(other => game.i18n.format(
-      "KRISTALLPUNK.Item.InnateTrait.Excluded", { name: this.parent.name, other: other.name }
-    ));
-    if ( traits.length > this.constructor.PER_FIGURE ) warnings.push(game.i18n.format(
-      "KRISTALLPUNK.Item.InnateTrait.TooMany", { count: traits.length, max: this.constructor.PER_FIGURE }
-    ));
+    const warnings = others
+      .filter(other => this.excludesTrait(other))
+      .map(other =>
+        game.i18n.format("KRISTALLPUNK.Item.InnateTrait.Excluded", { name: this.parent.name, other: other.name })
+      );
+    if (traits.length > this.constructor.PER_FIGURE)
+      warnings.push(
+        game.i18n.format("KRISTALLPUNK.Item.InnateTrait.TooMany", {
+          count: traits.length,
+          max: this.constructor.PER_FIGURE
+        })
+      );
     return warnings;
   }
 
@@ -58,10 +64,10 @@ export default class InnateTraitData extends ItemDataModel {
    * @override
    */
   async _preCreate(data, options, user) {
-    if ( (await super._preCreate(data, options, user)) === false ) return false;
+    if ((await super._preCreate(data, options, user)) === false) return false;
     const actor = this.parent.parent;
-    if ( !(actor instanceof foundry.documents.Actor) || (user.id !== game.user.id) ) return;
-    for ( const warning of this.conflictsOn(actor, [...actor.itemTypes.innateTrait, this.parent]) ) {
+    if (!(actor instanceof foundry.documents.Actor) || user.id !== game.user.id) return;
+    for (const warning of this.conflictsOn(actor, [...actor.itemTypes.innateTrait, this.parent])) {
       ui.notifications.warn(warning);
     }
   }

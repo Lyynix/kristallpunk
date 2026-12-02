@@ -36,12 +36,12 @@ export default class ItemDataModel extends foundry.abstract.TypeDataModel {
    * @override
    */
   async _preCreate(data, options, user) {
-    if ( (await super._preCreate(data, options, user)) === false ) return false;
+    if ((await super._preCreate(data, options, user)) === false) return false;
     const image = this.constructor.DEFAULT_IMAGE;
     const Item = foundry.documents.Item;
-    if ( image && (!data.img || (data.img === Item.DEFAULT_ICON)) ) this.parent.updateSource({ img: image });
-    if ( this.parent.parent instanceof foundry.documents.Actor ) {
-      if ( !await resolveEffectChoices(this.parent, options.kristallpunk?.choices) ) return false;
+    if (image && (!data.img || data.img === Item.DEFAULT_ICON)) this.parent.updateSource({ img: image });
+    if (this.parent.parent instanceof foundry.documents.Actor) {
+      if (!(await resolveEffectChoices(this.parent, options.kristallpunk?.choices))) return false;
     }
   }
 
@@ -51,8 +51,11 @@ export default class ItemDataModel extends foundry.abstract.TypeDataModel {
       automation: new SchemaField({
         // New items with rules count as not automated until someone says otherwise
         level: new StringField({
-          required: true, nullable: true, blank: false,
-          choices: AUTOMATION_LEVELS, initial: this.hasRules ? "none" : null
+          required: true,
+          nullable: true,
+          blank: false,
+          choices: AUTOMATION_LEVELS,
+          initial: this.hasRules ? "none" : null
         }),
         // What is not automated, as a reminder at the table
         note: new StringField({ required: true, blank: true })
@@ -66,13 +69,13 @@ export default class ItemDataModel extends foundry.abstract.TypeDataModel {
    */
   get automationInfo() {
     const { level, note } = this.automation;
-    if ( !this.constructor.hasRules || !level ) return null;
+    if (!this.constructor.hasRules || !level) return null;
     const label = game.i18n.localize(`KRISTALLPUNK.Item.Automation.Level.${level}`);
     return {
       level,
       icon: { full: "fa-gears", partial: "fa-gear", none: "fa-hand" }[level],
       // Tooltips render HTML, and the note is entered by users
-      label: note && (level !== "full") ? `${label}: ${foundry.utils.escapeHTML(note)}` : label
+      label: note && level !== "full" ? `${label}: ${foundry.utils.escapeHTML(note)}` : label
     };
   }
 }

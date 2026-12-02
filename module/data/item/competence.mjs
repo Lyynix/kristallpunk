@@ -20,8 +20,12 @@ export default class CompetenceData extends ItemDataModel {
       // The skill the competence belongs to. Empty only for competences taken over from the former free text
       // whose skill could not be told (#46).
       skill: new StringField({
-        required: true, nullable: true, blank: false, initial: null,
-        choices: () => Object.fromEntries(Object.entries(CONFIG.KRISTALLPUNK.skills).map(([key, { label }]) => [key, label]))
+        required: true,
+        nullable: true,
+        blank: false,
+        initial: null,
+        choices: () =>
+          Object.fromEntries(Object.entries(CONFIG.KRISTALLPUNK.skills).map(([key, { label }]) => [key, label]))
       }),
       // What a competence that can be learned more than once applies to, e.g. the weapon of Waffenmeister
       specification: new StringField({ required: true, blank: true }),

@@ -23,10 +23,10 @@ export const DEFAULT_AGE_GROUP = "adult";
  * @returns {string}  The key of the age group. Ages below the youngest range count as that range.
  */
 export function ageGroup(age, { groups = AGE_GROUPS, fallback = DEFAULT_AGE_GROUP } = {}) {
-  if ( (age === null) || (age === undefined) ) return fallback;
+  if (age === null || age === undefined) return fallback;
   const entries = Object.entries(groups);
-  const match = entries.find(([, { min, max }]) => (age >= min) && ((max === null) || (age <= max)));
-  if ( match ) return match[0];
+  const match = entries.find(([, { min, max }]) => age >= min && (max === null || age <= max));
+  if (match) return match[0];
   // Younger than any playable range: use the youngest one
   return entries.reduce((youngest, entry) => (entry[1].min < youngest[1].min ? entry : youngest))[0];
 }

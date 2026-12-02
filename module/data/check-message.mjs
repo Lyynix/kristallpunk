@@ -8,6 +8,7 @@ import * as checkRules from "../rules/check.mjs";
 import * as convictionRules from "../rules/conviction.mjs";
 import { payStamina, refundStamina, rollWithFaces, shiftConviction } from "../api/check.mjs";
 import { SYSTEM_ID } from "../settings.mjs";
+import { breakdown } from "../helpers/value-breakdown.mjs";
 
 const { DocumentUUIDField, StringField, NumberField, BooleanField, ArrayField, SchemaField } = foundry.data.fields;
 
@@ -22,16 +23,30 @@ export default class CheckMessageData extends foundry.abstract.TypeDataModel {
       check: new StringField({ required: true, blank: false }),
       grade: new StringField({ required: true, choices: () => CONFIG.KRISTALLPUNK.checkGrades, initial: "daring" }),
       base: new NumberField({ required: true, integer: true, min: 0, initial: 0 }),
-      modifiers: new ArrayField(new SchemaField({
-        value: new NumberField({ required: true, integer: true, nullable: false, initial: 0 }),
-        label: new StringField({ required: true, blank: true })
-      })),
+      modifiers: new ArrayField(
+        new SchemaField({
+          value: new NumberField({ required: true, integer: true, nullable: false, initial: 0 }),
+          label: new StringField({ required: true, blank: true })
+        })
+      ),
       helpers: new NumberField({ required: true, integer: true, min: 0, initial: 0 }),
       // Stamina payments of this check; once applied, the amounts actually paid
-      cost: new ArrayField(new SchemaField({
-        domain: new StringField({ required: true, choices: () => CONFIG.KRISTALLPUNK.domains }),
-        amount: new NumberField({ required: true, integer: true, min: 0, initial: 0 })
-      })),
+      cost: new ArrayField(
+        new SchemaField({
+          domain: new StringField({ required: true, choices: () => CONFIG.KRISTALLPUNK.domains }),
+          amount: new NumberField({ required: true, integer: true, min: 0, initial: 0 })
+        })
+      ),
+      costBreakdown: new SchemaField({
+        parts: new ArrayField(
+          new SchemaField({
+            key: new StringField({ required: true, blank: false }),
+            value: new NumberField({ required: true, integer: true, min: 0, initial: 0 })
+          })
+        ),
+        strained: new BooleanField(),
+        overridden: new BooleanField()
+      }),
       applied: new BooleanField(),
       // Conviction before this check changed it, and what the card has changed on the actor so far
       conviction: new SchemaField({
@@ -55,10 +70,7 @@ export default class CheckMessageData extends foundry.abstract.TypeDataModel {
    */
   get allModifiers() {
     const helper = game.i18n.localize("KRISTALLPUNK.Check.Helper");
-    return [
-      ...this.modifiers,
-      ...Array.from({ length: this.helpers }, () => ({ value: 1, label: helper }))
-    ];
+    return [...this.modifiers, ...Array.from({ length: this.helpers }, () => ({ value: 1, label: helper }))];
   }
 
   /** The dice pool, from rules.check.pool. */
@@ -78,14 +90,14 @@ export default class CheckMessageData extends foundry.abstract.TypeDataModel {
     let ones = 0;
     this.rerolls.forEach((mode, index) => {
       const roll = this.parent.rolls[index + 1];
-      if ( !roll ) return;
+      if (!roll) return;
       const { keep } = checkRules.reroll({ faces, mode });
       faces = [...keep, ...facesOf(roll)];
       // The competence a reroll of ones rested on, if known (#46)
-      const competence = mode === "ones" ? (this.competencesUsed[ones++] || null) : null;
+      const competence = mode === "ones" ? this.competencesUsed[ones++] || null : null;
       steps.push({ mode, faces, kept: keep.length, competence });
     });
-    for ( const step of steps ) step.result = checkRules.evaluate({ faces: step.faces, grade: this.grade });
+    for (const step of steps) step.result = checkRules.evaluate({ faces: step.faces, grade: this.grade });
     return steps;
   }
 
@@ -126,10 +138,10 @@ export default class CheckMessageData extends foundry.abstract.TypeDataModel {
    */
   get rerollOption() {
     const { before } = this.conviction;
-    if ( (before === null) || this.rerolling ) return null;
-    if ( !(game.user.isGM || this.parent.isAuthor) ) return null;
+    if (before === null || this.rerolling) return null;
+    if (!(game.user.isGM || this.parent.isAuthor)) return null;
     const mode = convictionRules.rerollMode(before);
-    if ( !mode || !checkRules.canReroll({ rerolls: this.rerolls, mode }) ) return null;
+    if (!mode || !checkRules.canReroll({ rerolls: this.rerolls, mode })) return null;
     return checkRules.reroll({ faces: this.faces, mode }).count ? mode : null;
   }
 
@@ -139,9 +151,9 @@ export default class CheckMessageData extends foundry.abstract.TypeDataModel {
    */
   async rerollWithConviction() {
     const mode = this.rerollOption;
-    if ( !mode ) return false;
-    if ( !await this.#reroll(mode) ) return false;
-    if ( game.settings.get(SYSTEM_ID, "autoApply") ) await this.parent.system.applyConviction();
+    if (!mode) return false;
+    if (!(await this.#reroll(mode))) return false;
+    if (game.settings.get(SYSTEM_ID, "autoApply")) await this.parent.system.applyConviction();
     return true;
   }
 
@@ -153,10 +165,10 @@ export default class CheckMessageData extends foundry.abstract.TypeDataModel {
    * @type {boolean}
    */
   get canRerollWithCompetence() {
-    if ( !(this.check in CONFIG.KRISTALLPUNK.skills) || this.rerolling ) return false;
-    if ( !(game.user.isGM || this.parent.isAuthor) ) return false;
-    if ( !checkRules.canReroll({ rerolls: this.rerolls, mode: "ones" }) ) return false;
-    if ( checkRules.reroll({ faces: this.faces, mode: "ones" }).count === 0 ) return false;
+    if (!(this.check in CONFIG.KRISTALLPUNK.skills) || this.rerolling) return false;
+    if (!(game.user.isGM || this.parent.isAuthor)) return false;
+    if (!checkRules.canReroll({ rerolls: this.rerolls, mode: "ones" })) return false;
+    if (checkRules.reroll({ faces: this.faces, mode: "ones" }).count === 0) return false;
     return this.matchingCompetences.length > 0;
   }
 
@@ -168,7 +180,7 @@ export default class CheckMessageData extends foundry.abstract.TypeDataModel {
   get matchingCompetences() {
     const actor = fromUuidSync(this.actor);
     return (actor?.itemTypes.competence ?? [])
-      .filter(item => (item.system.skill === this.check) && item.system.rerollOnes)
+      .filter(item => item.system.skill === this.check && item.system.rerollOnes)
       .map(item => item.system.fullName);
   }
 
@@ -179,9 +191,10 @@ export default class CheckMessageData extends foundry.abstract.TypeDataModel {
    * @returns {Promise<boolean>}  Whether this call rerolled.
    */
   async rerollWithCompetence(competence) {
-    if ( !this.canRerollWithCompetence || !this.matchingCompetences.includes(competence) ) return false;
-    if ( !await this.#reroll("ones", { "system.competencesUsed": [...this.competencesUsed, competence] }) ) return false;
-    if ( game.settings.get(SYSTEM_ID, "autoApply") ) await this.parent.system.applyConviction();
+    if (!this.canRerollWithCompetence || !this.matchingCompetences.includes(competence)) return false;
+    if (!(await this.#reroll("ones", { "system.competencesUsed": [...this.competencesUsed, competence] })))
+      return false;
+    if (game.settings.get(SYSTEM_ID, "autoApply")) await this.parent.system.applyConviction();
     return true;
   }
 
@@ -194,13 +207,15 @@ export default class CheckMessageData extends foundry.abstract.TypeDataModel {
    */
   async #reroll(mode, record = {}) {
     const actor = await fromUuid(this.actor);
-    if ( !actor?.isOwner ) {
+    if (!actor?.isOwner) {
       ui.notifications.warn("KRISTALLPUNK.Check.Warning.CannotApply", { localize: true });
       return false;
     }
     const message = this.parent;
     const rerolls = [...this.rerolls];
-    const before = Object.fromEntries(Object.keys(record).map(key => [key, foundry.utils.deepClone(foundry.utils.getProperty(message, key))]));
+    const before = Object.fromEntries(
+      Object.keys(record).map(key => [key, foundry.utils.deepClone(foundry.utils.getProperty(message, key))])
+    );
     const { count } = checkRules.reroll({ faces: this.faces, mode });
     await message.update({ "system.rerolls": [...rerolls, mode], ...record });
     let roll;
@@ -232,17 +247,17 @@ export default class CheckMessageData extends foundry.abstract.TypeDataModel {
    * @returns {Promise<boolean>}  Whether the faces were changed by this call.
    */
   async editFaces(faces) {
-    if ( !this.canEdit ) return false;
+    if (!this.canEdit) return false;
     const current = this.faces;
-    if ( !Array.isArray(faces) || (faces.length !== current.length) ) {
+    if (!Array.isArray(faces) || faces.length !== current.length) {
       throw new Error(`Expected ${current.length} faces, got ${faces?.length}`);
     }
-    for ( const face of faces ) {
-      if ( !Number.isInteger(face) || (face < 1) || (face > 6) ) throw new RangeError(`Invalid face ${face}`);
+    for (const face of faces) {
+      if (!Number.isInteger(face) || face < 1 || face > 6) throw new RangeError(`Invalid face ${face}`);
     }
     // The order of the dice does not matter for a check
     const sorted = list => [...list].sort((a, b) => a - b).join();
-    if ( sorted(faces) === sorted(current) ) return false;
+    if (sorted(faces) === sorted(current)) return false;
 
     const message = this.parent;
     const openBefore = this.convictionOpen;
@@ -250,16 +265,18 @@ export default class CheckMessageData extends foundry.abstract.TypeDataModel {
     const roll = await rollWithFaces(faces);
     // Dice So Nice would animate the added roll; the skip flag stops it, the next reroll switches it off again
     await message.update({
-      "system.rerolls": [...this.rerolls, "edit"], rolls: [...message.rolls, roll], "flags.dice-so-nice.skip": true
+      "system.rerolls": [...this.rerolls, "edit"],
+      rolls: [...message.rolls, roll],
+      "flags.dice-so-nice.skip": true
     });
 
     // An open change stays open; an applied one follows the edit; without any change so far,
     // the setting decides as for a new check
     const difference = message.system.convictionOpen;
-    if ( (openBefore !== 0) || !difference ) return true;
-    if ( !appliedBefore && !game.settings.get(SYSTEM_ID, "autoApply") ) return true;
+    if (openBefore !== 0 || !difference) return true;
+    if (!appliedBefore && !game.settings.get(SYSTEM_ID, "autoApply")) return true;
     const actor = await fromUuid(this.actor);
-    if ( !actor ) {
+    if (!actor) {
       ui.notifications.warn("KRISTALLPUNK.Check.Warning.ActorMissing", { localize: true });
       return true;
     }
@@ -267,7 +284,7 @@ export default class CheckMessageData extends foundry.abstract.TypeDataModel {
     await message.update({ "system.conviction.change": change + difference });
     try {
       const actual = await shiftConviction(actor, difference);
-      if ( actual !== difference ) await message.update({ "system.conviction.change": change + actual });
+      if (actual !== difference) await message.update({ "system.conviction.change": change + actual });
     } catch (err) {
       await message.update({ "system.conviction.change": change });
       throw err;
@@ -280,7 +297,7 @@ export default class CheckMessageData extends foundry.abstract.TypeDataModel {
    * @type {boolean}
    */
   get canApplyCost() {
-    return !this.applied && (this.cost.length > 0) && (game.user.isGM || this.parent.isAuthor);
+    return !this.applied && this.cost.length > 0 && (game.user.isGM || this.parent.isAuthor);
   }
 
   /**
@@ -289,9 +306,9 @@ export default class CheckMessageData extends foundry.abstract.TypeDataModel {
    * @returns {Promise<boolean>}  Whether the cost was paid by this call.
    */
   async applyCost() {
-    if ( !this.canApplyCost ) return false;
+    if (!this.canApplyCost) return false;
     const actor = await fromUuid(this.actor);
-    if ( !actor?.isOwner ) {
+    if (!actor?.isOwner) {
       ui.notifications.warn("KRISTALLPUNK.Check.Warning.CannotApply", { localize: true });
       return false;
     }
@@ -313,17 +330,17 @@ export default class CheckMessageData extends foundry.abstract.TypeDataModel {
    * @returns {Promise<boolean>}  Whether anything was undone.
    */
   async undoConsequences() {
-    if ( !game.user.isGM || !this.hasConsequences ) return false;
+    if (!game.user.isGM || !this.hasConsequences) return false;
     const actor = await fromUuid(this.actor);
-    if ( !actor ) {
+    if (!actor) {
       ui.notifications.warn("KRISTALLPUNK.Check.Warning.ActorMissing", { localize: true });
       return false;
     }
     const { applied, cost } = this;
     const { change } = this.conviction;
     await this.parent.update({ "system.applied": false, "system.conviction.change": 0 });
-    if ( applied ) await refundStamina(actor, cost);
-    if ( change ) await shiftConviction(actor, -change);
+    if (applied) await refundStamina(actor, cost);
+    if (change) await shiftConviction(actor, -change);
     return true;
   }
 
@@ -334,7 +351,7 @@ export default class CheckMessageData extends foundry.abstract.TypeDataModel {
    */
   get convictionTarget() {
     const { before } = this.conviction;
-    if ( before === null ) return null;
+    if (before === null) return null;
     return convictionRules.consequences({ before, rerolled: this.convictionRerolled, critical: this.result.critical });
   }
 
@@ -351,7 +368,7 @@ export default class CheckMessageData extends foundry.abstract.TypeDataModel {
    * @type {boolean}
    */
   get canApplyConviction() {
-    return (this.convictionOpen !== 0) && (game.user.isGM || this.parent.isAuthor);
+    return this.convictionOpen !== 0 && (game.user.isGM || this.parent.isAuthor);
   }
 
   /**
@@ -360,9 +377,9 @@ export default class CheckMessageData extends foundry.abstract.TypeDataModel {
    * @returns {Promise<boolean>}  Whether conviction was changed by this call.
    */
   async applyConviction() {
-    if ( !this.canApplyConviction ) return false;
+    if (!this.canApplyConviction) return false;
     const actor = await fromUuid(this.actor);
-    if ( !actor?.isOwner ) {
+    if (!actor?.isOwner) {
       ui.notifications.warn("KRISTALLPUNK.Check.Warning.CannotApply", { localize: true });
       return false;
     }
@@ -372,7 +389,7 @@ export default class CheckMessageData extends foundry.abstract.TypeDataModel {
     await message.update({ "system.conviction.change": change + open });
     try {
       const actual = await shiftConviction(actor, open);
-      if ( actual !== open ) await message.update({ "system.conviction.change": change + actual });
+      if (actual !== open) await message.update({ "system.conviction.change": change + actual });
     } catch (err) {
       await message.update({ "system.conviction.change": change });
       throw err;
@@ -385,7 +402,7 @@ export default class CheckMessageData extends foundry.abstract.TypeDataModel {
    * @type {boolean}
    */
   get hasConsequences() {
-    return this.applied || (this.conviction.change !== 0);
+    return this.applied || this.conviction.change !== 0;
   }
 
   /** Label of what was checked, e.g. "Athletik". */
@@ -404,36 +421,82 @@ export default class CheckMessageData extends foundry.abstract.TypeDataModel {
   renderCard() {
     const pool = this.pool;
     const result = this.result;
-    return Handlebars.partials[TEMPLATE]({
-      label: this.label,
-      grade: CONFIG.KRISTALLPUNK.checkGrades[this.grade].label,
-      dice: orderDice(this.faces, result.criticalFailure),
-      result,
-      reroll: this.#prepareReroll(),
-      edit: this.canEdit,
-      outcome: result.success ? "success" : "failure",
-      cost: this.cost.length ? {
-        payments: this.cost.map(({ domain, amount }) => game.i18n.format("KRISTALLPUNK.Check.Cost.Payment", {
-          stamina: game.i18n.localize(`KRISTALLPUNK.Stamina.${domain.capitalize()}`), amount
-        })).join(", "),
-        applied: this.applied,
-        canApply: this.canApplyCost
-      } : null,
-      conviction: this.#prepareConviction(),
-      pool: {
-        dice: pool.dice,
-        lines: [
-          game.i18n.format("KRISTALLPUNK.CheckDialog.Preview.Base", { value: this.base }),
-          ...this.allModifiers.map(modifier => modifier.label
-            ? `${signed(modifier.value)} ${modifier.label}`
-            : signed(modifier.value)),
-          ...(pool.capped ? [game.i18n.format("KRISTALLPUNK.CheckDialog.Preview.Capped", {
-            raw: signed(pool.rawModifier), value: signed(pool.modifier)
-          })] : []),
-          ...(pool.minimum ? [game.i18n.localize("KRISTALLPUNK.CheckDialog.Preview.Minimum")] : [])
-        ]
+    return Handlebars.partials[TEMPLATE](
+      {
+        label: this.label,
+        grade: CONFIG.KRISTALLPUNK.checkGrades[this.grade].label,
+        dice: orderDice(this.faces, result.criticalFailure),
+        result,
+        reroll: this.#prepareReroll(),
+        edit: this.canEdit,
+        outcome: result.success ? "success" : "failure",
+        cost: this.cost.length
+          ? {
+              payments: this.cost
+                .map(({ domain, amount }) =>
+                  game.i18n.format("KRISTALLPUNK.Check.Cost.Payment", {
+                    stamina: game.i18n.localize(`KRISTALLPUNK.Stamina.${domain.capitalize()}`),
+                    amount
+                  })
+                )
+                .join(", "),
+              applied: this.applied,
+              canApply: this.canApplyCost,
+              breakdown: this.#prepareCostBreakdown()
+            }
+          : null,
+        conviction: this.#prepareConviction(),
+        pool: {
+          dice: pool.dice,
+          lines: [
+            game.i18n.format("KRISTALLPUNK.CheckDialog.Preview.Base", { value: this.base }),
+            ...this.allModifiers.map(modifier =>
+              modifier.label ? `${signed(modifier.value)} ${modifier.label}` : signed(modifier.value)
+            ),
+            ...(pool.capped
+              ? [
+                  game.i18n.format("KRISTALLPUNK.CheckDialog.Preview.Capped", {
+                    raw: signed(pool.rawModifier),
+                    value: signed(pool.modifier)
+                  })
+                ]
+              : []),
+            ...(pool.minimum ? [game.i18n.localize("KRISTALLPUNK.CheckDialog.Preview.Minimum")] : [])
+          ]
+        }
+      },
+      { allowProtoMethodsByDefault: true, allowProtoPropertiesByDefault: true }
+    );
+  }
+
+  /**
+   * Prepares the cost breakdown and returns it in html form or null for old messages.
+   * @returns {string|null}
+   */
+  #prepareCostBreakdown() {
+    const { parts, strained, overridden } = this.costBreakdown;
+
+    if (!parts.length) return null;
+
+    const terms = parts.map(p => ({
+      label: game.i18n.localize(`KRISTALLPUNK.Check.Cost.Part.${p.key}`),
+      value: p.value
+    }));
+    const base = terms.reduce((total, term) => total + term.value, 0);
+    const lines = [breakdown({ terms, base }).text];
+
+    if (strained) {
+      const domainKey = CONFIG.KRISTALLPUNK.attributes[CONFIG.KRISTALLPUNK.skills[this.check]?.attribute]?.domain;
+      if (domainKey) {
+        const stamina = game.i18n.localize(`KRISTALLPUNK.Stamina.${domainKey.capitalize()}`);
+        const strainedCase = parts.some(p => p.key === "strain") ? "Empty" : "Shortfall";
+        lines.push(game.i18n.format(`KRISTALLPUNK.Check.Cost.${strainedCase}`, { domainName: stamina }));
       }
-    }, { allowProtoMethodsByDefault: true, allowProtoPropertiesByDefault: true });
+    }
+
+    if (overridden) lines.push(game.i18n.localize("KRISTALLPUNK.Check.Cost.Overridden"));
+
+    return lines.join("<br>");
   }
 
   /**
@@ -443,20 +506,23 @@ export default class CheckMessageData extends foundry.abstract.TypeDataModel {
    */
   #prepareConviction() {
     const target = this.convictionTarget;
-    if ( !target || (!target.parts.length && !this.conviction.change) ) return null;
+    if (!target || (!target.parts.length && !this.conviction.change)) return null;
     const format = value => (value === 0 ? "0" : signed(value));
-    const parts = target.parts.map(({ key, value }) => game.i18n.format(`KRISTALLPUNK.Check.Conviction.Part.${key}`, {
-      value: format(value)
-    }));
+    const parts = target.parts.map(({ key, value }) =>
+      game.i18n.format(`KRISTALLPUNK.Check.Conviction.Part.${key}`, {
+        value: format(value)
+      })
+    );
     // The shift of the result before the conviction reroll does not apply
     const steps = this.steps;
     const convictionStep = steps.findIndex(step => checkRules.CONVICTION_REROLLS.includes(step.mode));
-    if ( (convictionStep > 0) && steps[convictionStep - 1].result.critical ) {
+    if (convictionStep > 0 && steps[convictionStep - 1].result.critical) {
       parts.push(game.i18n.localize("KRISTALLPUNK.Check.Conviction.Cancelled"));
     }
     return {
       change: game.i18n.format("KRISTALLPUNK.Check.Conviction.Change", {
-        from: format(this.conviction.before), to: format(target.value)
+        from: format(this.conviction.before),
+        to: format(target.value)
       }),
       parts: parts.join(", "),
       limit: target.clamped,
@@ -474,15 +540,24 @@ export default class CheckMessageData extends foundry.abstract.TypeDataModel {
   #prepareReroll() {
     const mode = this.rerollOption;
     const steps = this.steps;
-    const history = steps.length > 1 ? steps.map(step => ({
-      // A reroll of ones names its competence, once the card knows it (#46)
-      label: game.i18n.format(`KRISTALLPUNK.Check.Reroll.Step.${step.competence ? "onesWith" : (step.mode ?? "first")}`, {
-        count: step.faces.length - step.kept, competence: step.competence
-      }),
-      dice: step.faces.map((face, index) => ({
-        face, kept: index < step.kept, icon: `fa-regular fa-dice-${FACE_ICONS[face - 1]}`
-      }))
-    })) : null;
+    const history =
+      steps.length > 1
+        ? steps.map(step => ({
+            // A reroll of ones names its competence, once the card knows it (#46)
+            label: game.i18n.format(
+              `KRISTALLPUNK.Check.Reroll.Step.${step.competence ? "onesWith" : (step.mode ?? "first")}`,
+              {
+                count: step.faces.length - step.kept,
+                competence: step.competence
+              }
+            ),
+            dice: step.faces.map((face, index) => ({
+              face,
+              kept: index < step.kept,
+              icon: `fa-regular fa-dice-${FACE_ICONS[face - 1]}`
+            }))
+          }))
+        : null;
     return {
       option: mode ? { mode, hint: `KRISTALLPUNK.Check.Reroll.Mode.${mode}` } : null,
       // One button per competence, so it is clear which one the reroll rests on (#46)
@@ -503,14 +578,14 @@ export default class CheckMessageData extends foundry.abstract.TypeDataModel {
       icon: "fa-solid fa-pen",
       visible: li => {
         const entry = message(li);
-        return (entry?.type === "check") && entry.isContentVisible && entry.system.canEdit && !editing.has(entry.id);
+        return entry?.type === "check" && entry.isContentVisible && entry.system.canEdit && !editing.has(entry.id);
       },
       onClick: (event, li) => startEdit(message(li))
     });
     options.push({
       label: "KRISTALLPUNK.Check.Context.UndoConsequences",
       icon: "fa-solid fa-rotate-left",
-      visible: li => game.user.isGM && (message(li)?.type === "check") && message(li).system.hasConsequences,
+      visible: li => game.user.isGM && message(li)?.type === "check" && message(li).system.hasConsequences,
       onClick: (event, li) => message(li)?.system.undoConsequences()
     });
   }
@@ -523,9 +598,9 @@ export default class CheckMessageData extends foundry.abstract.TypeDataModel {
    * @param {HTMLElement} html
    */
   static onRenderChatMessageHTML(message, html) {
-    if ( (message.type !== "check") || !message.isContentVisible ) return;
+    if (message.type !== "check" || !message.isContentVisible) return;
     const content = html.querySelector(".message-content");
-    if ( !content ) return;
+    if (!content) return;
     content.innerHTML = message.system.renderCard();
     content.querySelector("[data-action=applyCost]")?.addEventListener("click", event => {
       event.currentTarget.disabled = true;
@@ -541,14 +616,14 @@ export default class CheckMessageData extends foundry.abstract.TypeDataModel {
     });
     // One button per matching competence; a click disables them all, since only one may be used (#46)
     const competenceButtons = content.querySelectorAll("[data-action=rerollWithCompetence]");
-    for ( const button of competenceButtons ) {
+    for (const button of competenceButtons) {
       button.addEventListener("click", () => {
-        for ( const other of competenceButtons ) other.disabled = true;
+        for (const other of competenceButtons) other.disabled = true;
         message.system.rerollWithCompetence(button.dataset.competence);
       });
     }
     const card = content.querySelector(".check-card");
-    if ( card?.querySelector(".check-edit") ) bindEdit(card, message);
+    if (card?.querySelector(".check-edit")) bindEdit(card, message);
   }
 }
 
@@ -571,7 +646,9 @@ const editing = new Map();
  */
 function displayedFaces(message) {
   const { faces, result } = message.system;
-  return orderDice(faces, result.criticalFailure).map(die => die.face).join();
+  return orderDice(faces, result.criticalFailure)
+    .map(die => die.face)
+    .join();
 }
 
 /**
@@ -588,11 +665,11 @@ function cardsOf(message) {
  * @param {ChatMessage} message
  */
 function startEdit(message) {
-  if ( !message?.system.canEdit || editing.has(message.id) ) return;
+  if (!message?.system.canEdit || editing.has(message.id)) return;
   const original = displayedFaces(message);
   editing.set(message.id, { faces: original.split(",").map(Number), original, saving: false });
   const cards = cardsOf(message);
-  for ( const card of cards ) showEdit(card, message);
+  for (const card of cards) showEdit(card, message);
   const input = cards.find(card => card.offsetParent)?.querySelector(".check-dice.current input");
   input?.focus();
 }
@@ -605,8 +682,8 @@ function startEdit(message) {
  */
 function showEdit(card, message) {
   const state = editing.get(message.id);
-  if ( !state ) return;
-  card.querySelectorAll(".check-dice.current input").forEach((input, index) => input.value = state.faces[index]);
+  if (!state) return;
+  card.querySelectorAll(".check-dice.current input").forEach((input, index) => (input.value = state.faces[index]));
   card.querySelectorAll("[data-action=acceptEdit], [data-action=cancelEdit]").forEach(button => {
     button.disabled = state.saving;
   });
@@ -620,7 +697,7 @@ function showEdit(card, message) {
  */
 function closeEdit(message) {
   editing.delete(message.id);
-  for ( const card of cardsOf(message) ) card.classList.remove("editing", "edit-open");
+  for (const card of cardsOf(message)) card.classList.remove("editing", "edit-open");
 }
 
 /**
@@ -630,9 +707,9 @@ function closeEdit(message) {
  */
 async function acceptEdit(message) {
   const state = editing.get(message.id);
-  if ( !state || state.saving ) return;
+  if (!state || state.saving) return;
   state.saving = true;
-  for ( const card of cardsOf(message) ) showEdit(card, message);
+  for (const card of cardsOf(message)) showEdit(card, message);
   try {
     await message.system.editFaces(state.faces);
   } finally {
@@ -656,24 +733,24 @@ function bindEdit(card, message) {
     input.addEventListener("focus", select);
     input.addEventListener("click", select);
     input.addEventListener("input", () => {
-      if ( !state() || !valid(input.value) ) return;
+      if (!state() || !valid(input.value)) return;
       state().faces[index] = Number(input.value);
       const next = inputs[index + 1];
-      if ( next ) next.focus();
+      if (next) next.focus();
     });
     // Invalid input falls back to the last valid face once the GM leaves the field
     input.addEventListener("change", () => {
-      if ( state() && !valid(input.value) ) input.value = state().faces[index];
+      if (state() && !valid(input.value)) input.value = state().faces[index];
     });
     input.addEventListener("blur", () => {
-      if ( state() && !valid(input.value) ) input.value = state().faces[index];
+      if (state() && !valid(input.value)) input.value = state().faces[index];
     });
     input.addEventListener("keydown", event => {
-      if ( event.key === "Enter" ) {
+      if (event.key === "Enter") {
         event.preventDefault();
         input.dispatchEvent(new Event("change"));
         acceptEdit(message);
-      } else if ( event.key === "Escape" ) {
+      } else if (event.key === "Escape") {
         event.preventDefault();
         event.stopPropagation();
         closeEdit(message);
@@ -685,8 +762,8 @@ function bindEdit(card, message) {
 
   // An edit in progress survives re-rendering, unless the dice changed meanwhile, e.g. by a reroll
   const current = state();
-  if ( !current ) return;
-  if ( !current.saving && (current.original !== displayedFaces(message)) ) editing.delete(message.id);
+  if (!current) return;
+  if (!current.saving && current.original !== displayedFaces(message)) editing.delete(message.id);
   else showEdit(card, message);
 }
 
@@ -706,12 +783,13 @@ const FACE_ICONS = ["one", "two", "three", "four", "five", "six"];
  */
 export function orderDice(faces, criticalFailure) {
   const die = (face, highlight = null) => ({
-    face, highlight,
+    face,
+    highlight,
     icon: `${highlight ? "fa-solid" : "fa-regular"} fa-dice-${FACE_ICONS[face - 1]}`
   });
   const ones = criticalFailure ? faces.filter(face => face === 1).map(face => die(face, "failure")) : [];
   const sixes = faces.filter(face => face === 6).map(face => die(face, "success"));
-  const rest = faces.filter(face => (face !== 6) && !(criticalFailure && (face === 1))).map(face => die(face));
+  const rest = faces.filter(face => face !== 6 && !(criticalFailure && face === 1)).map(face => die(face));
   return [...ones, ...sixes, ...rest];
 }
 

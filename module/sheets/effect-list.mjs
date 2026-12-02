@@ -25,30 +25,35 @@ export function prepareEffectGroups(document) {
     active: { key: "active", label: "KRISTALLPUNK.Effects.Active", disabled: false, effects: [] },
     inactive: { key: "inactive", label: "KRISTALLPUNK.Effects.Inactive", disabled: true, effects: [] }
   };
-  for ( const group of Object.values(groups) ) {
+  for (const group of Object.values(groups)) {
     group.createHint = game.i18n.localize(`KRISTALLPUNK.Effects.Create.${group.key}`);
   }
   const effects = document instanceof foundry.documents.Actor ? document.allApplicableEffects() : document.effects;
-  for ( const effect of effects ) {
+  for (const effect of effects) {
     // Only effects transferred from an item of the actor have an item as source
-    const item = (effect.parent !== document) && (effect.parent instanceof foundry.documents.Item) ? effect.parent : null;
+    const item = effect.parent !== document && effect.parent instanceof foundry.documents.Item ? effect.parent : null;
     groups[effect.active ? "active" : "inactive"].effects.push({
       uuid: effect.uuid,
       name: effect.name,
       img: effect.img,
       item: item?.name ?? null,
       origin: item ? null : effectOrigin(effect, document),
-      changes: effect.system.changes.filter(change => change.key).map(describeChange).join(", "),
+      changes: effect.system.changes
+        .filter(change => change.key)
+        .map(describeChange)
+        .join(", "),
       disabled: effect.disabled,
       // Alternatives of an item, of which one is chosen when it is added to a figure (#47)
       choice: choiceGroup(effect),
       // Suppressed because its item is put away (#49)
-      unequipped: (effect.parent?.system?.equipped === false) && (effect.parent.parent instanceof foundry.documents.Actor)
-        ? game.i18n.format("KRISTALLPUNK.Effects.Unequipped", { item: effect.parent.name }) : null,
+      unequipped:
+        effect.parent?.system?.equipped === false && effect.parent.parent instanceof foundry.documents.Actor
+          ? game.i18n.format("KRISTALLPUNK.Effects.Unequipped", { item: effect.parent.name })
+          : null,
       toggleHint: game.i18n.localize(`KRISTALLPUNK.Effects.${effect.disabled ? "Enable" : "Disable"}`)
     });
   }
-  for ( const group of Object.values(groups) ) group.effects.sort((a, b) => a.name.localeCompare(b.name, game.i18n.lang));
+  for (const group of Object.values(groups)) group.effects.sort((a, b) => a.name.localeCompare(b.name, game.i18n.lang));
   return Object.values(groups);
 }
 
@@ -60,7 +65,7 @@ export function prepareEffectGroups(document) {
  * @returns {string|null}
  */
 function effectOrigin(effect, document) {
-  if ( !effect.origin || (effect.origin === document.uuid) ) return null;
+  if (!effect.origin || effect.origin === document.uuid) return null;
   try {
     return foundry.utils.fromUuidSync(effect.origin)?.name ?? null;
   } catch {
@@ -91,11 +96,13 @@ export const EFFECT_ACTIONS = {
    * @param {HTMLElement} target
    */
   async createEffect(event, target) {
-    const [effect] = await this.document.createEmbeddedDocuments("ActiveEffect", [{
-      name: game.i18n.localize("KRISTALLPUNK.Effects.NewEffect"),
-      img: "icons/svg/aura.svg",
-      disabled: "disabled" in target.dataset
-    }]);
+    const [effect] = await this.document.createEmbeddedDocuments("ActiveEffect", [
+      {
+        name: game.i18n.localize("KRISTALLPUNK.Effects.NewEffect"),
+        img: "icons/svg/aura.svg",
+        disabled: "disabled" in target.dataset
+      }
+    ]);
     effect?.sheet.render({ force: true });
   },
 
@@ -108,7 +115,7 @@ export const EFFECT_ACTIONS = {
    */
   async toggleEffect(event, target) {
     const effect = effectOf(target);
-    if ( !effect || (effect.parent !== this.document) ) return;
+    if (!effect || effect.parent !== this.document) return;
     await effect.update({ disabled: !effect.disabled });
   },
 
@@ -120,7 +127,7 @@ export const EFFECT_ACTIONS = {
    */
   editEffect(event, target) {
     const effect = effectOf(target);
-    if ( effect?.parent === this.document ) effect.sheet.render({ force: true });
+    if (effect?.parent === this.document) effect.sheet.render({ force: true });
   },
 
   /**
@@ -131,7 +138,7 @@ export const EFFECT_ACTIONS = {
    */
   async deleteEffect(event, target) {
     const effect = effectOf(target);
-    if ( !effect || (effect.parent !== this.document) ) return;
+    if (!effect || effect.parent !== this.document) return;
     await effect.deleteDialog();
   },
 
@@ -143,8 +150,8 @@ export const EFFECT_ACTIONS = {
    */
   async openEffectSource(event, target) {
     const item = effectOf(target)?.parent;
-    if ( !(item instanceof foundry.documents.Item) ) return;
+    if (!(item instanceof foundry.documents.Item)) return;
     await item.sheet.render({ force: true });
-    if ( target.dataset.tab ) item.sheet.changeTab(target.dataset.tab, "primary");
+    if (target.dataset.tab) item.sheet.changeTab(target.dataset.tab, "primary");
   }
 };

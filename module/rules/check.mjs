@@ -35,7 +35,7 @@ export const TRIPLE = 3;
  */
 export function pool({ base, modifiers = [] }) {
   assertInteger(base, "base");
-  for ( const modifier of modifiers ) assertInteger(modifier, "modifier");
+  for (const modifier of modifiers) assertInteger(modifier, "modifier");
 
   const rawModifier = modifiers.reduce((sum, value) => sum + value, 0);
   const modifier = Math.min(MAX_MODIFIER, Math.max(-MAX_MODIFIER, rawModifier));
@@ -65,23 +65,23 @@ export function pool({ base, modifiers = [] }) {
  *   criticalSuccess: boolean, criticalFailure: boolean, success: boolean}}
  */
 export function evaluate({ faces, grade }) {
-  if ( !Array.isArray(faces) || !faces.length ) throw new TypeError("faces must contain at least one die");
-  for ( const face of faces ) {
-    if ( !Number.isInteger(face) || (face < 1) || (face > 6) ) throw new RangeError(`invalid face ${face}`);
+  if (!Array.isArray(faces) || !faces.length) throw new TypeError("faces must contain at least one die");
+  for (const face of faces) {
+    if (!Number.isInteger(face) || face < 1 || face > 6) throw new RangeError(`invalid face ${face}`);
   }
-  if ( !(grade in GRADES) ) throw new RangeError(`unknown grade ${grade}`);
+  if (!(grade in GRADES)) throw new RangeError(`unknown grade ${grade}`);
 
   const successes = faces.filter(face => face === 6).length;
   const ones = faces.filter(face => face === 1).length;
 
   const sixTriples = Math.floor(successes / TRIPLE);
   let oneTriples = Math.floor(ones / TRIPLE);
-  if ( (faces.length < TRIPLE) && (ones === faces.length) ) oneTriples = 1;
+  if (faces.length < TRIPLE && ones === faces.length) oneTriples = 1;
   const critical = sixTriples - oneTriples;
 
   let success;
-  if ( critical > 0 ) success = true;
-  else if ( critical < 0 ) success = false;
+  if (critical > 0) success = true;
+  else if (critical < 0) success = false;
   else success = successes >= GRADES[grade].successes;
 
   return {
@@ -123,14 +123,14 @@ export const OPTIONS = {
  * @returns {{keep: number[], count: number}}  `keep` in their current order.
  */
 export function reroll({ faces, mode }) {
-  if ( !Array.isArray(faces) || !faces.length ) throw new TypeError("faces must contain at least one die");
-  for ( const face of faces ) {
-    if ( !Number.isInteger(face) || (face < 1) || (face > 6) ) throw new RangeError(`invalid face ${face}`);
+  if (!Array.isArray(faces) || !faces.length) throw new TypeError("faces must contain at least one die");
+  for (const face of faces) {
+    if (!Number.isInteger(face) || face < 1 || face > 6) throw new RangeError(`invalid face ${face}`);
   }
   assertRerollMode(mode);
   let keep;
-  if ( mode === "keepSixes" ) keep = faces.filter(face => face === 6);
-  else if ( mode === "ones" ) keep = faces.filter(face => face !== 1);
+  if (mode === "keepSixes") keep = faces.filter(face => face === 6);
+  else if (mode === "ones") keep = faces.filter(face => face !== 1);
   else keep = [];
   return { keep, count: faces.length - keep.length };
 }
@@ -151,19 +151,19 @@ export function reroll({ faces, mode }) {
  */
 export function canReroll({ rerolls, mode, options = {} }) {
   assertRerollMode(mode);
-  for ( const done of rerolls ) assertRerollMode(done);
+  for (const done of rerolls) assertRerollMode(done);
   const competenceAgain = options.competenceAgain ?? OPTIONS.competenceAgain[0];
-  if ( !OPTIONS.competenceAgain.includes(competenceAgain) ) {
+  if (!OPTIONS.competenceAgain.includes(competenceAgain)) {
     throw new RangeError(`unknown competenceAgain ${competenceAgain}`);
   }
-  if ( mode === "edit" ) return true;
+  if (mode === "edit") return true;
 
   const conviction = rerolls.findIndex(done => CONVICTION_REROLLS.includes(done));
-  if ( CONVICTION_REROLLS.includes(mode) ) return conviction === -1;
+  if (CONVICTION_REROLLS.includes(mode)) return conviction === -1;
 
   const used = rerolls.filter(done => done === "ones").length;
-  if ( conviction === -1 ) return used === 0;
-  if ( competenceAgain === "onlyIfUnused" ) return used === 0;
+  if (conviction === -1) return used === 0;
+  if (competenceAgain === "onlyIfUnused") return used === 0;
   return !rerolls.slice(conviction + 1).includes("ones");
 }
 
@@ -172,7 +172,7 @@ export function canReroll({ rerolls, mode, options = {} }) {
  * @throws {RangeError} If the mode is unknown.
  */
 function assertRerollMode(mode) {
-  if ( !REROLL_MODES.includes(mode) ) throw new RangeError(`unknown reroll mode ${mode}`);
+  if (!REROLL_MODES.includes(mode)) throw new RangeError(`unknown reroll mode ${mode}`);
 }
 
 /**
@@ -181,5 +181,5 @@ function assertRerollMode(mode) {
  * @throws {TypeError} If the value is not an integer.
  */
 function assertInteger(value, name) {
-  if ( !Number.isInteger(value) ) throw new TypeError(`${name} must be an integer, got ${value}`);
+  if (!Number.isInteger(value)) throw new TypeError(`${name} must be an integer, got ${value}`);
 }

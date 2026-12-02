@@ -7,7 +7,8 @@ import { KRISTALLPUNK } from "./module/config.mjs";
 import ProtagonistData from "./module/data/protagonist.mjs";
 import CheckMessageData, { TEMPLATE as CHECK_CARD } from "./module/data/check-message.mjs";
 import CheckRequestMessageData, {
-  registerCheckRequestHooks, TEMPLATE as REQUEST_CARD
+  registerCheckRequestHooks,
+  TEMPLATE as REQUEST_CARD
 } from "./module/data/check-request-message.mjs";
 import * as rules from "./module/rules/_module.mjs";
 import * as api from "./module/api/_module.mjs";
@@ -62,7 +63,7 @@ Hooks.once("init", () => {
   registerEffectChoiceHooks();
 
   // The system's bar replaces Foundry's macro bar, unless the client asks for Foundry's (#31)
-  if ( !game.settings.get(SYSTEM_ID, "coreHotbar") ) {
+  if (!game.settings.get(SYSTEM_ID, "coreHotbar")) {
     CONFIG.ui.hotbar = KristallpunkHotbar;
     KristallpunkHotbar.registerKeybindings();
     registerTokenHotbarHooks();
@@ -90,14 +91,17 @@ Hooks.once("init", () => {
 
   // Partials shared between applications; the chat cards are preloaded so they render synchronously
   foundry.applications.handlebars.loadTemplates({
-    [statusTracker.PARTIAL]: statusTracker.TEMPLATE, [effectList.PARTIAL]: effectList.TEMPLATE,
-    [itemList.PARTIAL]: itemList.TEMPLATE, [itemList.TAG_PARTIAL]: itemList.TAG_TEMPLATE,
-    [CHECK_CARD]: CHECK_CARD, [REQUEST_CARD]: REQUEST_CARD
+    [statusTracker.PARTIAL]: statusTracker.TEMPLATE,
+    [effectList.PARTIAL]: effectList.TEMPLATE,
+    [itemList.PARTIAL]: itemList.TEMPLATE,
+    [itemList.TAG_PARTIAL]: itemList.TAG_TEMPLATE,
+    [CHECK_CARD]: CHECK_CARD,
+    [REQUEST_CARD]: REQUEST_CARD
   });
 });
 
 /**
- * Registers overrides for the core translation strings. 
+ * Registers overrides for the core translation strings.
  * This is done after the modules have been initialized, to override translations by the lang-de module.
  */
 Hooks.once("i18nInit", () => {

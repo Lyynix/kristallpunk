@@ -28,18 +28,22 @@ export default class CheckRequestMessageData extends foundry.abstract.TypeDataMo
       requestedAt: new NumberField({ required: true, integer: true, min: 0, nullable: true, initial: null }),
       check: new StringField({ required: true, blank: false }),
       grade: new StringField({ required: true, choices: () => CONFIG.KRISTALLPUNK.checkGrades, initial: "daring" }),
-      modifiers: new ArrayField(new SchemaField({
-        value: new NumberField({ required: true, integer: true, nullable: false, initial: 0 }),
-        label: new StringField({ required: true, blank: true })
-      })),
+      modifiers: new ArrayField(
+        new SchemaField({
+          value: new NumberField({ required: true, integer: true, nullable: false, initial: 0 }),
+          label: new StringField({ required: true, blank: true })
+        })
+      ),
       figures: new ArrayField(new DocumentUUIDField({ type: "Actor" })),
       // Who sees the request and its checks, see VISIBILITIES in apps/request-dialog.mjs
       visibility: new StringField({ required: true, choices: () => Object.keys(VISIBILITIES), initial: "public" }),
       // Which check message answers the request for which figure
-      results: new ArrayField(new SchemaField({
-        actor: new DocumentUUIDField({ type: "Actor" }),
-        message: new StringField({ required: true, blank: false })
-      })),
+      results: new ArrayField(
+        new SchemaField({
+          actor: new DocumentUUIDField({ type: "Actor" }),
+          message: new StringField({ required: true, blank: false })
+        })
+      ),
       // Figures the GM took out of the request before they rolled
       removed: new ArrayField(new DocumentUUIDField({ type: "Actor" })),
       // Closed by the GM: no figure can answer it any more
@@ -71,7 +75,7 @@ export default class CheckRequestMessageData extends foundry.abstract.TypeDataMo
    * @returns {ChatMessage|null}
    */
   resultFor(uuid) {
-    const entry = this.results.find(result => (result.actor === uuid) && game.messages.has(result.message));
+    const entry = this.results.find(result => result.actor === uuid && game.messages.has(result.message));
     return entry ? game.messages.get(entry.message) : null;
   }
 
@@ -81,7 +85,7 @@ export default class CheckRequestMessageData extends foundry.abstract.TypeDataMo
    * @type {string[]}
    */
   get openFigures() {
-    if ( this.closed ) return [];
+    if (this.closed) return [];
     return this.figures.filter(uuid => !this.removed.includes(uuid) && !this.resultFor(uuid));
   }
 
@@ -92,7 +96,7 @@ export default class CheckRequestMessageData extends foundry.abstract.TypeDataMo
    * @returns {boolean}
    */
   isOpenFor(uuid, check) {
-    return (check === this.check) && this.openFigures.includes(uuid);
+    return check === this.check && this.openFigures.includes(uuid);
   }
 
   /**
@@ -100,7 +104,7 @@ export default class CheckRequestMessageData extends foundry.abstract.TypeDataMo
    * @returns {Promise<boolean>}  Whether this call closed it.
    */
   async close() {
-    if ( !game.user.isGM || this.closed ) return false;
+    if (!game.user.isGM || this.closed) return false;
     await this.parent.update({ "system.closed": true });
     return true;
   }
@@ -111,7 +115,7 @@ export default class CheckRequestMessageData extends foundry.abstract.TypeDataMo
    * @returns {Promise<boolean>}  Whether this call took it out.
    */
   async removeFigure(uuid) {
-    if ( !game.user.isGM || !this.openFigures.includes(uuid) ) return false;
+    if (!game.user.isGM || !this.openFigures.includes(uuid)) return false;
     await this.parent.update({ "system.removed": [...this.removed, uuid] });
     return true;
   }
@@ -127,22 +131,25 @@ export default class CheckRequestMessageData extends foundry.abstract.TypeDataMo
    * @returns {Promise<object|null>}  See api.rollCheck.
    */
   async roll(uuid, { dialog = true, actor = null } = {}) {
-    if ( !this.figures.includes(uuid) ) return null;
-    if ( !this.openFigures.includes(uuid) ) {
+    if (!this.figures.includes(uuid)) return null;
+    if (!this.openFigures.includes(uuid)) {
       ui.notifications.warn("KRISTALLPUNK.Request.Warning.NotOpen", { localize: true });
       return null;
     }
-    if ( actor && (figureOf(actor.uuid) !== uuid) ) throw new Error(`${actor.uuid} is not the figure ${uuid}`);
+    if (actor && figureOf(actor.uuid) !== uuid) throw new Error(`${actor.uuid} is not the figure ${uuid}`);
     actor ??= await fromUuid(uuid);
-    if ( !actor ) {
+    if (!actor) {
       ui.notifications.warn("KRISTALLPUNK.Check.Warning.ActorMissing", { localize: true });
       return null;
     }
     const options = {
-      grade: this.grade, modifiers: this.modifiers.map(modifier => ({ ...modifier })), dialog, request: this.requestId
+      grade: this.grade,
+      modifiers: this.modifiers.map(modifier => ({ ...modifier })),
+      dialog,
+      request: this.requestId
     };
     const messageMode = VISIBILITIES[this.visibility]?.messageMode;
-    if ( messageMode ) options.messageMode = messageMode;
+    if (messageMode) options.messageMode = messageMode;
     return rollCheck(actor, this.check, options);
   }
 
@@ -160,36 +167,42 @@ export default class CheckRequestMessageData extends foundry.abstract.TypeDataMo
     const open = this.openFigures;
     const figures = this.figures.map(uuid => {
       const actor = fromUuidSync(uuid);
-      if ( !actor ) return { uuid, missing: true };
+      if (!actor) return { uuid, missing: true };
       const check = this.resultFor(uuid);
       const isOpen = open.includes(uuid);
       let state = null;
-      if ( !check && !isOpen ) state = this.removed.includes(uuid) ? "Removed" : "NotRolled";
+      if (!check && !isOpen) state = this.removed.includes(uuid) ? "Removed" : "NotRolled";
       return {
         uuid,
         name: actor.name,
         img: actor.img,
-        players: players.filter(user => user.character === actor).map(user => user.name).join(", "),
+        players: players
+          .filter(user => user.character === actor)
+          .map(user => user.name)
+          .join(", "),
         result: check ? prepareResult(check) : null,
         state: state ? `KRISTALLPUNK.Request.Card.${state}` : null,
         // The GM rolls on behalf of the player; players only for their own figures
-        roll: (isOpen && actor.isOwner) ? (game.user.isGM ? "behalf" : "own") : null,
+        roll: isOpen && actor.isOwner ? (game.user.isGM ? "behalf" : "own") : null,
         remove: isOpen && game.user.isGM
       };
     });
     let status = null;
-    if ( this.closed ) status = "KRISTALLPUNK.Request.Card.Closed";
-    else if ( !open.length ) status = "KRISTALLPUNK.Request.Card.Done";
-    return Handlebars.partials[TEMPLATE]({
-      label: this.label,
-      grade: CONFIG.KRISTALLPUNK.checkGrades[this.grade].label,
-      modifiers: this.modifiers.map(modifier => modifier.label
-        ? `${modifier.value.signedString()} ${modifier.label}`
-        : modifier.value.signedString()),
-      figures,
-      status,
-      canClose: game.user.isGM && (open.length > 0)
-    }, { allowProtoMethodsByDefault: true, allowProtoPropertiesByDefault: true });
+    if (this.closed) status = "KRISTALLPUNK.Request.Card.Closed";
+    else if (!open.length) status = "KRISTALLPUNK.Request.Card.Done";
+    return Handlebars.partials[TEMPLATE](
+      {
+        label: this.label,
+        grade: CONFIG.KRISTALLPUNK.checkGrades[this.grade].label,
+        modifiers: this.modifiers.map(modifier =>
+          modifier.label ? `${modifier.value.signedString()} ${modifier.label}` : modifier.value.signedString()
+        ),
+        figures,
+        status,
+        canClose: game.user.isGM && open.length > 0
+      },
+      { allowProtoMethodsByDefault: true, allowProtoPropertiesByDefault: true }
+    );
   }
 
   /**
@@ -200,14 +213,14 @@ export default class CheckRequestMessageData extends foundry.abstract.TypeDataMo
    * @param {HTMLElement} html
    */
   static onRenderChatMessageHTML(message, html) {
-    if ( (message.type !== "checkRequest") || !message.isContentVisible ) return;
+    if (message.type !== "checkRequest" || !message.isContentVisible) return;
     const content = html.querySelector(".message-content");
-    if ( !content ) return;
+    if (!content) return;
     content.innerHTML = message.system.renderCard();
-    for ( const button of content.querySelectorAll("[data-action=rollRequested]") ) {
+    for (const button of content.querySelectorAll("[data-action=rollRequested]")) {
       button.addEventListener("click", event => message.system.roll(button.dataset.uuid, { dialog: !event.shiftKey }));
     }
-    for ( const button of content.querySelectorAll("[data-action=removeFigure]") ) {
+    for (const button of content.querySelectorAll("[data-action=removeFigure]")) {
       button.addEventListener("click", () => {
         button.disabled = true;
         message.system.removeFigure(button.dataset.uuid);
@@ -217,7 +230,7 @@ export default class CheckRequestMessageData extends foundry.abstract.TypeDataMo
       event.currentTarget.disabled = true;
       message.system.close();
     });
-    for ( const result of content.querySelectorAll("[data-action=showCheck]") ) {
+    for (const result of content.querySelectorAll("[data-action=showCheck]")) {
       result.addEventListener("click", () => showCheck(result.dataset.messageId));
     }
   }
@@ -234,7 +247,7 @@ export default class CheckRequestMessageData extends foundry.abstract.TypeDataMo
  *   criticalSuccess?: boolean, criticalFailure?: boolean}}
  */
 function prepareResult(check) {
-  if ( !check.isContentVisible ) return { messageId: check.id, hidden: true };
+  if (!check.isContentVisible) return { messageId: check.id, hidden: true };
   const { faces, result } = check.system;
   return {
     messageId: check.id,
@@ -254,14 +267,17 @@ function prepareResult(check) {
  */
 function showCheck(messageId) {
   const entry = document.querySelector(`#chat .chat-log [data-message-id="${messageId}"]`);
-  if ( !entry ) return;
+  if (!entry) return;
   entry.scrollIntoView({ behavior: "smooth", block: "center" });
   // Restart the highlight if it is still running
   entry.classList.remove("kp-highlight");
   void entry.offsetWidth;
   entry.classList.add("kp-highlight");
   clearTimeout(highlightTimers.get(entry));
-  highlightTimers.set(entry, setTimeout(() => entry.classList.remove("kp-highlight"), 1500));
+  highlightTimers.set(
+    entry,
+    setTimeout(() => entry.classList.remove("kp-highlight"), 1500)
+  );
 }
 
 /** Timers that end the highlight of a check, by chat log entry. */
@@ -297,12 +313,12 @@ export function findRequest(requestId) {
 export function openRequestsFor(actor) {
   const uuid = figureOf(actor?.uuid);
   const open = new Map();
-  if ( !uuid ) return open;
+  if (!uuid) return open;
   const candidates = requests()
     .filter(message => message.visible && message.system.openFigures.includes(uuid))
     .sort((a, b) => a.system.since - b.system.since);
-  for ( const message of candidates ) {
-    if ( !open.has(message.system.check) ) open.set(message.system.check, message);
+  for (const message of candidates) {
+    if (!open.has(message.system.check)) open.set(message.system.check, message);
   }
   return open;
 }
@@ -315,7 +331,7 @@ export function openRequestsFor(actor) {
  */
 export function figureOf(uuid) {
   const actor = uuid ? fromUuidSync(uuid) : null;
-  if ( !actor ) return null;
+  if (!actor) return null;
   return (actor.isToken ? game.actors.get(actor.id) : actor)?.uuid ?? null;
 }
 
@@ -328,22 +344,25 @@ export function figureOf(uuid) {
  * @returns {Promise<boolean>}  Whether the check was linked.
  */
 async function linkCheck(check) {
-  if ( check.type !== "check" ) return false;
+  if (check.type !== "check") return false;
   const uuid = figureOf(check.system.actor);
-  if ( !uuid ) return false;
-  if ( requests().some(request => request.system.results.some(result => result.message === check.id)) ) return false;
+  if (!uuid) return false;
+  if (requests().some(request => request.system.results.some(result => result.message === check.id))) return false;
 
   let request = null;
-  if ( check.system.request ) {
+  if (check.system.request) {
     const own = findRequest(check.system.request);
-    if ( own?.system.isOpenFor(uuid, check.system.check) ) request = own;
+    if (own?.system.isOpenFor(uuid, check.system.check)) request = own;
   }
-  if ( !request && game.settings.get(SYSTEM_ID, "assignChecksToRequests") ) {
-    request = requests()
-      .filter(message => (message.system.since <= check.timestamp) && message.system.isOpenFor(uuid, check.system.check))
-      .sort((a, b) => a.system.since - b.system.since)[0] ?? null;
+  if (!request && game.settings.get(SYSTEM_ID, "assignChecksToRequests")) {
+    request =
+      requests()
+        .filter(
+          message => message.system.since <= check.timestamp && message.system.isOpenFor(uuid, check.system.check)
+        )
+        .sort((a, b) => a.system.since - b.system.since)[0] ?? null;
   }
-  if ( !request ) return false;
+  if (!request) return false;
 
   // A result whose check was deleted is replaced
   const results = request.system.results.filter(result => result.actor !== uuid);
@@ -396,8 +415,8 @@ function isLinker() {
  * @param {ChatMessage} check
  */
 function refreshRequestsOf(check) {
-  for ( const request of requests() ) {
-    if ( request.system.results.some(result => result.message === check.id) ) ui.chat?.updateMessage(request);
+  for (const request of requests()) {
+    if (request.system.results.some(result => result.message === check.id)) ui.chat?.updateMessage(request);
   }
 }
 
@@ -408,12 +427,12 @@ function refreshRequestsOf(check) {
  */
 async function catchUp() {
   const open = requests().filter(request => request.system.openFigures.length);
-  if ( !open.length ) return;
+  if (!open.length) return;
   const since = Math.min(...open.map(request => request.system.since));
   const checks = game.messages
-    .filter(message => (message.type === "check") && (message.timestamp >= since))
+    .filter(message => message.type === "check" && message.timestamp >= since)
     .sort((a, b) => a.timestamp - b.timestamp);
-  for ( const check of checks ) await queueLink(check);
+  for (const check of checks) await queueLink(check);
 }
 
 /**
@@ -421,17 +440,17 @@ async function catchUp() {
  */
 export function registerCheckRequestHooks() {
   Hooks.on("createChatMessage", message => {
-    if ( (message.type === "check") && isLinker() ) queueLink(message);
+    if (message.type === "check" && isLinker()) queueLink(message);
   });
   Hooks.on("updateChatMessage", message => {
-    if ( message.type === "check" ) refreshRequestsOf(message);
+    if (message.type === "check") refreshRequestsOf(message);
   });
   Hooks.on("deleteChatMessage", message => {
-    if ( message.type === "check" ) refreshRequestsOf(message);
+    if (message.type === "check") refreshRequestsOf(message);
   });
   // Only when the world is loaded, not when another GM becomes the active one
   Hooks.once("ready", async () => {
-    if ( !isLinker() ) return;
+    if (!isLinker()) return;
     await catchUp();
     await askToCloseOpen();
   });
@@ -447,7 +466,7 @@ export async function askToCloseOpen() {
   const open = requests()
     .filter(request => request.system.openFigures.length)
     .sort((a, b) => a.system.since - b.system.since);
-  if ( !open.length ) return false;
+  if (!open.length) return false;
   const { escapeHTML } = foundry.utils;
   const closeOne = game.i18n.localize("KRISTALLPUNK.Request.Card.Close");
   // Each request as on its card: when, check, grade and modifiers, then the figures that still have to roll
@@ -455,9 +474,9 @@ export async function askToCloseOpen() {
     const { system } = request;
     const details = [
       game.i18n.localize(CONFIG.KRISTALLPUNK.checkGrades[system.grade].label),
-      ...system.modifiers.map(modifier => (modifier.label
-        ? `${modifier.value.signedString()} ${modifier.label}`
-        : modifier.value.signedString()))
+      ...system.modifiers.map(modifier =>
+        modifier.label ? `${modifier.value.signedString()} ${modifier.label}` : modifier.value.signedString()
+      )
     ];
     const names = system.openFigures.map(uuid => fromUuidSync(uuid)?.name).filter(name => name);
     const date = new Date(system.since).toLocaleString(game.i18n.lang, { dateStyle: "short", timeStyle: "short" });
@@ -477,19 +496,21 @@ export async function askToCloseOpen() {
     no: { label: "KRISTALLPUNK.Request.Startup.Keep", icon: "fa-solid fa-lock-open", default: true },
     rejectClose: false,
     render: (event, dialog) => {
-      for ( const button of dialog.element.querySelectorAll("[data-close-request]") ) {
+      for (const button of dialog.element.querySelectorAll("[data-close-request]")) {
         button.addEventListener("click", async () => {
           const item = button.closest("[data-request-id]");
           button.disabled = true;
           await findRequest(item.dataset.requestId)?.system.close();
           item.remove();
-          if ( !dialog.element.querySelector("[data-request-id]") ) dialog.close();
+          if (!dialog.element.querySelector("[data-request-id]")) dialog.close();
         });
       }
     }
   });
-  if ( close !== true ) return false;
+  if (close !== true) return false;
   const remaining = requests().filter(request => !request.system.closed && request.system.openFigures.length);
-  await ChatMessage.implementation.updateDocuments(remaining.map(request => ({ _id: request.id, "system.closed": true })));
+  await ChatMessage.implementation.updateDocuments(
+    remaining.map(request => ({ _id: request.id, "system.closed": true }))
+  );
   return true;
 }
