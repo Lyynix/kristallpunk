@@ -352,7 +352,13 @@ export default class CheckMessageData extends foundry.abstract.TypeDataModel {
   get convictionTarget() {
     const { before } = this.conviction;
     if (before === null) return null;
-    return convictionRules.consequences({ before, rerolled: this.convictionRerolled, critical: this.result.critical });
+    return convictionRules.consequences({
+      before,
+      rerolled: this.convictionRerolled,
+      critical: this.result.critical,
+      criticalSuccess: this.result.criticalSuccess,
+      criticalFailure: this.result.criticalFailure
+    });
   }
 
   /**
@@ -425,7 +431,7 @@ export default class CheckMessageData extends foundry.abstract.TypeDataModel {
       {
         label: this.label,
         grade: CONFIG.KRISTALLPUNK.checkGrades[this.grade].label,
-        dice: orderDice(this.faces, result.criticalFailure),
+        dice: orderDice(this.faces, result.criticalFailure, result.criticalSuccess),
         result,
         reroll: this.#prepareReroll(),
         edit: this.canEdit,
@@ -646,7 +652,7 @@ const editing = new Map();
  */
 function displayedFaces(message) {
   const { faces, result } = message.system;
-  return orderDice(faces, result.criticalFailure)
+  return orderDice(faces, result.criticalFailure, result.criticalSuccess)
     .map(die => die.face)
     .join();
 }
@@ -774,14 +780,15 @@ const FACE_ICONS = ["one", "two", "three", "four", "five", "six"];
 
 /**
  * Display order of the dice (#14): on a critical failure the ones first (highlighted as failure),
- * then the sixes (highlighted as success), then the rest in rolled order.
+ * then the sixes (highlighted as success), then the rest in rolled order. If critical success and
+ * failure both occur, sixes will be returned first, then the ones.
  * Without a critical failure, ones are not highlighted and stay in rolled order.
  * Highlighted dice are drawn solid, all others as outlines.
  * @param {number[]} faces
  * @param {boolean} criticalFailure
  * @returns {{face: number, icon: string, highlight: "success"|"failure"|null}[]}
  */
-export function orderDice(faces, criticalFailure) {
+export function orderDice(faces, criticalFailure, criticalSuccess) {
   const die = (face, highlight = null) => ({
     face,
     highlight,
@@ -790,6 +797,7 @@ export function orderDice(faces, criticalFailure) {
   const ones = criticalFailure ? faces.filter(face => face === 1).map(face => die(face, "failure")) : [];
   const sixes = faces.filter(face => face === 6).map(face => die(face, "success"));
   const rest = faces.filter(face => face !== 6 && !(criticalFailure && face === 1)).map(face => die(face));
+  if (criticalSuccess) return [...sixes, ...ones, ...rest];
   return [...ones, ...sixes, ...rest];
 }
 

@@ -152,6 +152,7 @@
       "Failure": "misslungen",
       "CriticalSuccess": "kritischer Erfolg",
       "CriticalFailure": "kritischer Misserfolg",
+      "CriticalResult": "kritisches Ergebnis",
       "Cost": {
         "Label": "Ausdauerkosten",
         "Payment": "{stamina} {amount}",

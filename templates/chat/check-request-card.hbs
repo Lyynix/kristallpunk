@@ -37,7 +37,9 @@
         </span>
         {{!-- One line: a critical result instead of successes and outcome --}}
         <span class="result-outcome">
-          {{#if figure.result.criticalSuccess}}
+          {{#if (and figure.result.criticalSuccess figure.result.criticalFailure)}}
+          <strong class="critical">{{localize "KRISTALLPUNK.Check.CriticalResult"}}</strong>
+          {{else if figure.result.criticalSuccess}}
           <strong class="critical success">{{localize "KRISTALLPUNK.Check.CriticalSuccess"}}</strong>
           {{else if figure.result.criticalFailure}}
           <strong class="critical failure">{{localize "KRISTALLPUNK.Check.CriticalFailure"}}</strong>

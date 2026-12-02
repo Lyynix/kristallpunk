@@ -127,10 +127,6 @@ describe("consequences", () => {
     assert.deepEqual(consequences({ before: 0, critical: 0 }).parts, []);
   });
 
-  it("does not shift when critical results cancel out", () => {
-    assert.equal(consequences({ before: 0, critical: 0 }).delta, 0);
-  });
-
   it("rejects a reroll at -3", () => {
     assert.throws(() => consequences({ before: -3, rerolled: true, critical: 0 }), RangeError);
   });
@@ -138,5 +134,58 @@ describe("consequences", () => {
   it("rejects invalid input", () => {
     assert.throws(() => consequences({ before: 4, critical: 0 }), RangeError);
     assert.throws(() => consequences({ before: 0, critical: 0.5 }), TypeError);
+  });
+});
+
+describe("consequences: critical results (#68)", () => {
+  const both = { criticalSuccess: true, criticalFailure: true };
+
+  it("adds a shift of 0 when a critical success and a critical failure cancel out (KR p. 13, #17)", () => {
+    const result = consequences({ before: 1, critical: 0, ...both });
+    assert.equal(result.value, 1);
+    assert.equal(result.delta, 0);
+    assert.deepEqual(result.parts, [{ key: "shift", value: 0 }]);
+  });
+
+  it("does not count a shift of 0 as hitting a limit", () => {
+    assert.equal(consequences({ before: 3, critical: 0, ...both }).clamped, false);
+    assert.equal(consequences({ before: -3, critical: 0, ...both }).clamped, false);
+  });
+
+  it("leaves the change at 0, also at the limits -3 and +3", () => {
+    for (const before of [-3, 3]) {
+      const result = consequences({ before, critical: 0, ...both });
+      assert.equal(result.value, before);
+      assert.equal(result.delta, 0);
+    }
+  });
+
+  it("shifts by the net when mixed triples do not cancel out, once (#17)", () => {
+    assert.deepEqual(consequences({ before: 0, critical: 1, ...both }).parts, [{ key: "shift", value: 1 }]);
+    assert.deepEqual(consequences({ before: 0, critical: -1, ...both }).parts, [{ key: "shift", value: -1 }]);
+  });
+
+  it("adds no shift without any critical result, as before", () => {
+    const result = consequences({ before: 0, critical: 0, criticalSuccess: false, criticalFailure: false });
+    assert.deepEqual(result.parts, []);
+  });
+
+  it("defaults to the old behavior when only critical is given (public API)", () => {
+    assert.deepEqual(consequences({ before: 0, critical: 0 }).parts, []);
+    assert.deepEqual(consequences({ before: 0, critical: 1 }).parts, [{ key: "shift", value: 1 }]);
+  });
+
+  it("puts the reroll before the shift of 0 when conviction was spent on a reroll", () => {
+    const result = consequences({ before: 1, rerolled: true, critical: 0, ...both });
+    assert.equal(result.value, 0);
+    assert.deepEqual(result.parts, [
+      { key: "reroll", value: -1 },
+      { key: "shift", value: 0 }
+    ]);
+  });
+
+  it("rejects flags that are not booleans", () => {
+    assert.throws(() => consequences({ before: 0, critical: 0, criticalSuccess: "yes" }), TypeError);
+    assert.throws(() => consequences({ before: 0, critical: 0, criticalFailure: 1 }), TypeError);
   });
 });

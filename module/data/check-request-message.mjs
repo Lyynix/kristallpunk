@@ -252,7 +252,7 @@ function prepareResult(check) {
   return {
     messageId: check.id,
     hidden: false,
-    dice: orderDice(faces, result.criticalFailure),
+    dice: orderDice(faces, result.criticalFailure, result.criticalSuccess),
     successes: result.successes,
     success: result.success,
     criticalSuccess: result.criticalSuccess,

@@ -46,21 +46,32 @@ export function rerollMode(value) {
  * How a check changes conviction (Kurzregeln 1.0, p. 9–10 and 13).
  * - A reroll costs one point.
  * - The final result shifts conviction by 1 per triple, after netting sixes against ones: +1 for a critical
- *   success, -1 for a critical failure, so six sixes give +2 (#17).
+ *   success, -1 for a critical failure, so six sixes give +2 (#17). Equal amounts of triples of ones and sixes
+ *   result in a delta of 0 but also a part noting that change.
  *   With a reroll only the new result counts; the shift of the first result does not apply (#17).
  * - The reroll is applied first, then the shift; each step stops at -3 and +3.
  * @param {object} data
  * @param {number} data.before            Conviction before this check changed it.
  * @param {boolean} [data.rerolled=false] Whether conviction was spent on a reroll.
  * @param {number} [data.critical=0]      Netted triples of the final result, from rules.check.evaluate.
+ * @param {boolean} [data.criticalSuccess]     Whether the roll contains at least one critical success. Default calculated from data.critical.
+ * @param {boolean} [data.criticalFailure]     Whether the roll contains at least one critical failure. Default calculated from data.critical.
  * @returns {{value: number, delta: number, clamped: boolean, parts: {key: string, value: number}[]}}
  *   `value` is the conviction afterwards, `delta` the change; `parts` lists reroll and shift as applied,
  *   `clamped` tells whether a limit cut a step short.
  */
-export function consequences({ before, rerolled = false, critical = 0 }) {
+export function consequences({
+  before,
+  rerolled = false,
+  critical = 0,
+  criticalSuccess = critical > 0,
+  criticalFailure = critical < 0
+}) {
   assertConviction(before, "before");
   if (!Number.isInteger(critical)) throw new TypeError("critical must be an integer");
   if (rerolled && rerollMode(before) === null) throw new RangeError(`no reroll possible at ${before}`);
+  if (typeof criticalSuccess !== "boolean") throw new TypeError("criticalSuccess must be a boolean value");
+  if (typeof criticalFailure !== "boolean") throw new TypeError("criticalFailure must be a boolean value");
 
   let value = before;
   let clamped = false;
@@ -73,7 +84,7 @@ export function consequences({ before, rerolled = false, critical = 0 }) {
   };
 
   if (rerolled) step("reroll", -1);
-  if (critical !== 0) step("shift", critical);
+  if (criticalSuccess || criticalFailure) step("shift", critical);
   return { value, delta: value - before, clamped, parts };
 }
 
