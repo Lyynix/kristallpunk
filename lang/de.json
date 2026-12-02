@@ -157,7 +157,17 @@
         "Payment": "{stamina} {amount}",
         "Applied": "abgezogen",
         "Open": "noch nicht abgezogen",
-        "Apply": "Ausdauer abziehen"
+        "Apply": "Ausdauer abziehen",
+        "Part": {
+          "base": "Grundkosten",
+          "strain": "Anstrengen",
+          "age": "Alter (ab 66 Jahre)",
+          "wounds": "Wunden",
+          "fear": "Angst"
+        },
+        "Shortfall": "{domainName} hat nicht allein für die Kosten gereicht",
+        "Empty": "{domainName} ist aufgebraucht",
+        "Overridden": "Kosten wurden manuell überschrieben"
       },
       "Conviction": {
         "Label": "Innenleben",

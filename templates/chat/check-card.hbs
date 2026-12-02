@@ -33,7 +33,8 @@
   </button>
   {{/each}}
   {{#if cost}}
-  <p class="check-cost {{#if cost.applied}}applied{{else}}open{{/if}}">
+  <p class="check-cost {{#if cost.applied}}applied{{else}}open{{/if}}"
+    {{#if cost.breakdown}}data-tooltip="{{cost.breakdown}}"{{/if}}>
     {{localize "KRISTALLPUNK.Check.Cost.Label"}}: {{cost.payments}}
     {{#if cost.applied}}
     <i class="cost-state fa-solid fa-check" role="img" data-tooltip="{{localize "KRISTALLPUNK.Check.Cost.Applied"}}"

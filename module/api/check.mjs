@@ -98,6 +98,14 @@ export async function rollCheck(actor, key, options = {}) {
     askPreset = choice.preset;
   }
 
+  // Convert payments into a better usable object format. Used to check whether payments have been overridden.
+  const computedPayments = {};
+  const chosenPayments = {};
+  Object.keys(CONFIG.KRISTALLPUNK.domains).forEach(domain => {
+    computedPayments[domain] = cost.payments.find(p => p.domain === domain)?.amount ?? 0;
+    chosenPayments[domain] = payments.find(p => p.domain === domain)?.amount ?? 0;
+  });
+
   // The message data keeps bonuses, penalties and helpers apart; it nets them via rules.check.pool
   const messageData = {
     actor: actor.uuid,
@@ -106,7 +114,14 @@ export async function rollCheck(actor, key, options = {}) {
     base: target.base,
     modifiers: modifiers.map(({ value, label = "" }) => ({ value, label })),
     helpers,
-    request: options.request ?? null
+    request: options.request ?? null,
+    costBreakdown: {
+      parts: autoCost ? cost.parts : [],
+      strained: autoCost && cost.strained,
+      overridden:
+        autoCost &&
+        Object.keys(CONFIG.KRISTALLPUNK.domains).some(domain => computedPayments[domain] !== chosenPayments[domain])
+    }
   };
   const data = new CheckMessageData(messageData);
   const pool = data.pool;

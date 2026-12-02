@@ -8,6 +8,7 @@ import * as checkRules from "../rules/check.mjs";
 import * as convictionRules from "../rules/conviction.mjs";
 import { payStamina, refundStamina, rollWithFaces, shiftConviction } from "../api/check.mjs";
 import { SYSTEM_ID } from "../settings.mjs";
+import { breakdown } from "../helpers/value-breakdown.mjs";
 
 const { DocumentUUIDField, StringField, NumberField, BooleanField, ArrayField, SchemaField } = foundry.data.fields;
 
@@ -36,6 +37,16 @@ export default class CheckMessageData extends foundry.abstract.TypeDataModel {
           amount: new NumberField({ required: true, integer: true, min: 0, initial: 0 })
         })
       ),
+      costBreakdown: new SchemaField({
+        parts: new ArrayField(
+          new SchemaField({
+            key: new StringField({ required: true, blank: false }),
+            value: new NumberField({ required: true, integer: true, min: 0, initial: 0 })
+          })
+        ),
+        strained: new BooleanField(),
+        overridden: new BooleanField()
+      }),
       applied: new BooleanField(),
       // Conviction before this check changed it, and what the card has changed on the actor so far
       conviction: new SchemaField({
@@ -430,7 +441,8 @@ export default class CheckMessageData extends foundry.abstract.TypeDataModel {
                 )
                 .join(", "),
               applied: this.applied,
-              canApply: this.canApplyCost
+              canApply: this.canApplyCost,
+              breakdown: this.#prepareCostBreakdown()
             }
           : null,
         conviction: this.#prepareConviction(),
@@ -455,6 +467,36 @@ export default class CheckMessageData extends foundry.abstract.TypeDataModel {
       },
       { allowProtoMethodsByDefault: true, allowProtoPropertiesByDefault: true }
     );
+  }
+
+  /**
+   * Prepares the cost breakdown and returns it in html form or null for old messages.
+   * @returns {string|null}
+   */
+  #prepareCostBreakdown() {
+    const { parts, strained, overridden } = this.costBreakdown;
+
+    if (!parts.length) return null;
+
+    const terms = parts.map(p => ({
+      label: game.i18n.localize(`KRISTALLPUNK.Check.Cost.Part.${p.key}`),
+      value: p.value
+    }));
+    const base = terms.reduce((total, term) => total + term.value, 0);
+    const lines = [breakdown({ terms, base }).text];
+
+    if (strained) {
+      const domainKey = CONFIG.KRISTALLPUNK.attributes[CONFIG.KRISTALLPUNK.skills[this.check]?.attribute]?.domain;
+      if (domainKey) {
+        const stamina = game.i18n.localize(`KRISTALLPUNK.Stamina.${domainKey.capitalize()}`);
+        const strainedCase = parts.some(p => p.key === "strain") ? "Empty" : "Shortfall";
+        lines.push(game.i18n.format(`KRISTALLPUNK.Check.Cost.${strainedCase}`, { domainName: stamina }));
+      }
+    }
+
+    if (overridden) lines.push(game.i18n.localize("KRISTALLPUNK.Check.Cost.Overridden"));
+
+    return lines.join("<br>");
   }
 
   /**
