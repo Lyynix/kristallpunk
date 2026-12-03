@@ -25,7 +25,15 @@ export const TIE_ORDER = {
 /**
  * The step size between two initiative numbers within the final sort order scale.
  */
-const INITIATIVE_STEP = (TIE_ORDER.max - TIE_ORDER.min) * 10;
+export const INITIATIVE_STEP = (TIE_ORDER.max - TIE_ORDER.min) * 10;
+
+/**
+ * The value that is used as a hold value to resemble a hold without a fixed place to step back in. (KR p. 14, #73)
+ * -Number.MAX_VALUE was chosen because it is the lowest finite value available, passes isFinite checks and is
+ * greater than the -Infinity used for unrolled initiative.
+ * This value should only be used with equality checks (===) and is not made to be calculated with.
+ */
+export const HOLD_INDEFINITELY = -Number.MAX_VALUE;
 
 /**
  * Calculates the sort order for combatants based on their initiative, tieOrder, isProtagonist and hold value. (Kurzregeln 1.0, p. 14, #61)
@@ -108,11 +116,12 @@ export function resolveTurnOrderChange({ order, from, to, turn, forceHold = fals
   if (!canMove({ initiative: moved.initiative, from, turn })) return forbidden;
 
   // Did it actually move?
-  if (moved === upperNeighbor || moved === lowerNeighbor) return noChange;
+  if (moved.hold !== HOLD_INDEFINITELY && (moved === upperNeighbor || moved === lowerNeighbor)) return noChange;
 
   // Is it allowed to be moved to?
   if (to < turn) return forbidden; // TODO: (#67) Needs to account for announcing an action
   if (upperNeighbor && !Number.isFinite(upperNeighbor.initiative)) return forbidden;
+  if (upperNeighbor?.hold === HOLD_INDEFINITELY) return forbidden;
 
   // Range of the moved combatant's own tie group on the sort order scale:
   // the same initiative and status, with the lowest and the highest tie order, not holding
@@ -121,7 +130,7 @@ export function resolveTurnOrderChange({ order, from, to, turn, forceHold = fals
 
   // Sort values around the drop position; a missing neighbor counts as infinitely high (top) or low (bottom)
   const above = upperNeighbor ? sortOrder(upperNeighbor) : Infinity;
-  const below = lowerNeighbor ? sortOrder(lowerNeighbor) : -Infinity;
+  const below = lowerNeighbor && lowerNeighbor.hold !== HOLD_INDEFINITELY ? sortOrder(lowerNeighbor) : -Infinity;
 
   // Where the drop position lies relative to the own group
   const behindGroup = above < groupBottom;
@@ -130,6 +139,7 @@ export function resolveTurnOrderChange({ order, from, to, turn, forceHold = fals
   // What type of move
   let type = RESOLVE_TURN_ORDER_TYPE.TIE_ORDER;
   if (forceHold) type = RESOLVE_TURN_ORDER_TYPE.HOLD;
+  if (moved.hold === HOLD_INDEFINITELY) type = RESOLVE_TURN_ORDER_TYPE.HOLD;
   if (behindGroup) type = RESOLVE_TURN_ORDER_TYPE.HOLD;
   if (aheadOfGroup) {
     if (acrossGroups) type = RESOLVE_TURN_ORDER_TYPE.HOLD;
