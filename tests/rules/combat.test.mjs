@@ -7,7 +7,9 @@ import {
   HOLD_INDEFINITELY,
   resolveTurnOrderChange,
   canMove,
-  INITIATIVE_STEP
+  INITIATIVE_STEP,
+  nextTurnIndex,
+  previousTurnIndex
 } from "../../module/rules/combat.mjs";
 
 describe("HOLD_INDEFINITELY", () => {
@@ -782,5 +784,144 @@ describe("canMove", () => {
       assert.equal(canMove({ initiative: 0, from: 2, turn: 1 }), true);
       assert.equal(canMove({ initiative: -2, from: 2, turn: 1 }), true);
     });
+  });
+});
+
+describe("nextTurnIndex", () => {
+  it("goes to the next combatant", () => {
+    const turnOrder = new TestTurnOrder().pg("A", 4, 1).pg("B", 3, 1).pg("C", 2, 1).pg("D", 1, 1);
+    const turn = turnOrder.indexOf("A");
+    const nextIndex = nextTurnIndex({ order: turnOrder.combatants, turn });
+
+    assert.equal(nextIndex, turnOrder.indexOf("B"));
+  });
+  it("skips combatants holding indefinitely, also several in a row", () => {
+    const turnOrder = new TestTurnOrder()
+      .pg("A", 4, 1)
+      .pg("B", 3, 1, HOLD_INDEFINITELY)
+      .pg("C", 2, 1, HOLD_INDEFINITELY)
+      .pg("D", null);
+    const turn = turnOrder.indexOf("A");
+    const nextIndex = nextTurnIndex({ order: turnOrder.combatants, turn });
+
+    assert.equal(nextIndex, turnOrder.indexOf("D"));
+  });
+  it("gives combatants without initiative behind the indefinite holds their turn", () => {
+    const turnOrder = new TestTurnOrder().pg("A", 4, 1).pg("B", 3, 1).pg("C", 2, 1, HOLD_INDEFINITELY).pg("D", null);
+    const turn = turnOrder.indexOf("B");
+    const nextIndex = nextTurnIndex({ order: turnOrder.combatants, turn });
+
+    assert.equal(nextIndex, turnOrder.indexOf("D"));
+  });
+  it("returns null when only indefinite holds follow (next round)", () => {
+    const turnOrder = new TestTurnOrder()
+      .pg("A", 4, 1)
+      .pg("B", 3, 1)
+      .pg("C", 2, 1, HOLD_INDEFINITELY)
+      .pg("D", 1, 1, HOLD_INDEFINITELY);
+    const turn = turnOrder.indexOf("B");
+    const nextIndex = nextTurnIndex({ order: turnOrder.combatants, turn });
+
+    assert.equal(nextIndex, null);
+  });
+  it("returns null at the end of the list (next round)", () => {
+    const turnOrder = new TestTurnOrder().pg("A", 4, 1).pg("B", 3, 1).pg("C", 2, 1).pg("D", 1, 1);
+    const turn = turnOrder.indexOf("D");
+    const nextIndex = nextTurnIndex({ order: turnOrder.combatants, turn });
+
+    assert.equal(nextIndex, null);
+  });
+  it("skips defeated combatants only with skipDefeated", () => {
+    const turnOrder = new TestTurnOrder().pg("A", 4, 1).pg("B", 3, 1).pg("C", 2, 1).pg("D", 1, 1);
+    turnOrder.get("B").isDefeated = true;
+    const turn = turnOrder.indexOf("A");
+    const nextIndex = nextTurnIndex({ order: turnOrder.combatants, turn });
+    const nextIndexSkip = nextTurnIndex({ order: turnOrder.combatants, turn, skipDefeated: true });
+
+    assert.equal(nextIndex, turnOrder.indexOf("B"));
+    assert.equal(nextIndexSkip, turnOrder.indexOf("C"));
+  });
+  it("skips a defeated combatant holding indefinitely also without skipDefeated", () => {
+    const turnOrder = new TestTurnOrder().pg("A", 4, 1).pg("B", 3, 1).pg("C", 2, 1).pg("D", 1, 1, HOLD_INDEFINITELY);
+    turnOrder.get("D").isDefeated = true;
+    const turn = turnOrder.indexOf("C");
+    const nextIndex = nextTurnIndex({ order: turnOrder.combatants, turn });
+
+    assert.equal(nextIndex, null);
+  });
+  it("returns the first combatant that may act when the combat has not started (turn null)", () => {
+    const turnOrder = new TestTurnOrder().pg("A", 4, 1).pg("B", 3, 1).pg("C", 2, 1).pg("D", 1, 1);
+    turnOrder.get("A").isDefeated = true;
+    const turn = null;
+    const nextIndex = nextTurnIndex({ order: turnOrder.combatants, turn });
+    const nextIndexSkip = nextTurnIndex({ order: turnOrder.combatants, turn, skipDefeated: true });
+
+    assert.equal(nextIndex, turnOrder.indexOf("A"));
+    assert.equal(nextIndexSkip, turnOrder.indexOf("B"));
+  });
+  it("returns null when no combatant may act at all", () => {
+    const turnOrder = new TestTurnOrder().pg("A", 2, 1).pg("B", 1, 1);
+    turnOrder.combatants.forEach(c => (c.isDefeated = true));
+    const turn = turnOrder.indexOf("A");
+    const nextIndex = nextTurnIndex({ order: turnOrder.combatants, turn, skipDefeated: true });
+
+    assert.equal(nextIndex, null);
+  });
+});
+
+describe("previousTurnIndex", () => {
+  it("goes to the previous combatant", () => {
+    const turnOrder = new TestTurnOrder().pg("A", 4, 1).pg("B", 3, 1).pg("C", 2, 1).pg("D", 1, 1);
+    const turn = turnOrder.indexOf("C");
+    const previousIndex = previousTurnIndex({ order: turnOrder.combatants, turn });
+
+    assert.equal(previousIndex, turnOrder.indexOf("B"));
+  });
+  it("skips combatants holding indefinitely, from a combatant without initiative back to the last regular one", () => {
+    const turnOrder = new TestTurnOrder()
+      .pg("A", 4, 1)
+      .pg("B", 3, 1)
+      .pg("C", 2, 1, HOLD_INDEFINITELY)
+      .pg("D", 1, 1, HOLD_INDEFINITELY)
+      .pg("E", null);
+    const turn = turnOrder.indexOf("E");
+    const previousIndex = previousTurnIndex({ order: turnOrder.combatants, turn });
+
+    assert.equal(previousIndex, turnOrder.indexOf("B"));
+  });
+  it("returns null at the start of the list (previous round)", () => {
+    const turnOrder = new TestTurnOrder().pg("A", 4, 1).pg("B", 3, 1).pg("C", 2, 1).pg("D", 1, 1);
+    const turn = turnOrder.indexOf("A");
+    const previousIndex = previousTurnIndex({ order: turnOrder.combatants, turn });
+
+    assert.equal(previousIndex, null);
+  });
+  it("skips defeated combatants only with skipDefeated", () => {
+    const turnOrder = new TestTurnOrder().pg("A", 4, 1).pg("B", 3, 1).pg("C", 2, 1).pg("D", 1, 1);
+    turnOrder.get("B").isDefeated = true;
+    const turn = turnOrder.indexOf("C");
+    const previousIndex = previousTurnIndex({ order: turnOrder.combatants, turn });
+    const previousIndexSkip = previousTurnIndex({ order: turnOrder.combatants, turn, skipDefeated: true });
+
+    assert.equal(previousIndex, turnOrder.indexOf("B"));
+    assert.equal(previousIndexSkip, turnOrder.indexOf("A"));
+  });
+  it("returns the last combatant that may act for turn null (previous round)", () => {
+    const turnOrder = new TestTurnOrder().pg("A", 4, 1).pg("B", 3, 1).pg("C", 2, 1, HOLD_INDEFINITELY);
+    turnOrder.get("B").isDefeated = true;
+    const turn = null;
+    const previousIndex = previousTurnIndex({ order: turnOrder.combatants, turn });
+    const previousIndexSkip = previousTurnIndex({ order: turnOrder.combatants, turn, skipDefeated: true });
+
+    assert.equal(previousIndex, turnOrder.indexOf("B"));
+    assert.equal(previousIndexSkip, turnOrder.indexOf("A"));
+  });
+  it("returns null when no combatant may act at all", () => {
+    const turnOrder = new TestTurnOrder().pg("A", 2, 1).pg("B", 1, 1, HOLD_INDEFINITELY);
+    turnOrder.get("A").isDefeated = true;
+    const turn = null;
+    const previousIndex = previousTurnIndex({ order: turnOrder.combatants, turn, skipDefeated: true });
+
+    assert.equal(previousIndex, null);
   });
 });

@@ -165,3 +165,41 @@ export function resolveTurnOrderChange({ order, from, to, turn, forceHold = fals
 
   return { type, value };
 }
+
+/**
+ * Finds the next combatant that may act, skipping indefinite holds (KR p. 14, #73)
+ * @param {object} options
+ * @param {Array<{hold?: number|null, isDefeated?: boolean}>} options.order - Combatants in turn order (combat.turns).
+ * @param {number|null} options.turn - Index of the active combatant; null starts before the first one.
+ * @param {boolean} [options.skipDefeated=false] - Whether defeated combatants are skipped.
+ * @returns {number|null} - Index of the next combatant that may act, or null if none follows (next round).
+ */
+export function nextTurnIndex({ order, turn, skipDefeated = false }) {
+  turn = turn ?? -1;
+  for (let i = turn + 1; i < order.length; i++) {
+    const combatant = order[i];
+    if (combatant.hold === HOLD_INDEFINITELY) continue;
+    if (skipDefeated && combatant.isDefeated) continue;
+    return i;
+  }
+  return null;
+}
+
+/**
+ * Finds the previous combatant that may act, skipping indefinite holds (KR p. 14, #73)
+ * @param {object} options
+ * @param {Array<{hold?: number|null, isDefeated?: boolean}>} options.order - Combatants in turn order (combat.turns).
+ * @param {number|null} options.turn - Index of the active combatant; null starts before the first one.
+ * @param {boolean} [options.skipDefeated=false] - Whether defeated combatants are skipped.
+ * @returns {number|null} - Index of the previous combatant that may act, or null if none precedes (previous round).
+ */
+export function previousTurnIndex({ order, turn, skipDefeated = false }) {
+  turn = turn ?? order.length;
+  for (let i = turn - 1; i >= 0; i--) {
+    const combatant = order[i];
+    if (combatant.hold === HOLD_INDEFINITELY) continue;
+    if (skipDefeated && combatant.isDefeated) continue;
+    return i;
+  }
+  return null;
+}
