@@ -2243,6 +2243,10 @@ body.theme-light #hotbar.kristallpunk,
 .combat-tracker {
   --kp-zone-overhang: 8px;
   padding-block: calc(var(--kp-zone-overhang) * 2);
+  /* Flex (grid while dragging) so that the area of indefinite holds stays last via `order`,
+     even when a module such as Dice So Nice re-appends the rows behind it (#73) */
+  display: flex;
+  flex-direction: column;
 }
 
 .combat-tracker.kp-dragging {
@@ -2290,6 +2294,85 @@ body.theme-light #hotbar.kristallpunk,
 .kp-drop-zone.single {
   bottom: auto;
   height: calc(2 * var(--kp-zone-overhang));
+}
+
+/* Area of the combatants who hold indefinitely: small tiles below all rows (#73) */
+li.kp-indefinite-holds {
+  --kp-drop-color: transparent;
+  order: 1;
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: calc(var(--kp-zone-overhang) * 2) 3px 0;
+  padding: 6px;
+  border: 1px solid var(--kp-drop-color);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--kp-drop-color) 15%, transparent);
+}
+
+/* Hidden while empty, unless a combatant is being dragged */
+li.kp-indefinite-holds:not(:has(.kp-indefinite-hold)) {
+  display: none;
+}
+
+/* Visible as soon as a drag starts, like the zones: dashed in the hold color */
+.combat-tracker.kp-dragging li.kp-indefinite-holds {
+  --kp-drop-color: var(--color-level-warning, #ee9b3a);
+  display: flex;
+  min-height: 52px;
+  border-style: dashed;
+}
+
+/* Label of the area: while dragging and whenever the area holds tiles */
+li.kp-indefinite-holds > span {
+  display: none;
+  width: 100%;
+  color: light-dark(#222, #ddd);
+  font-size: var(--font-size-11, 11px);
+}
+
+.combat-tracker.kp-dragging li.kp-indefinite-holds > span,
+li.kp-indefinite-holds:has(.kp-indefinite-hold) > span {
+  display: block;
+}
+
+/* Colors while dragging over the area */
+li.kp-indefinite-holds[data-kp-type="hold"] {
+  --kp-drop-color: var(--color-level-warning, #ee9b3a);
+}
+
+li.kp-indefinite-holds[data-kp-type="forbidden"] {
+  --kp-drop-color: var(--color-level-error);
+}
+
+li.kp-indefinite-holds[data-kp-type="noChange"] {
+  --kp-drop-color: light-dark(#ddd, #aaa);
+}
+
+.combat-tracker.kp-dragging li.kp-indefinite-holds[data-kp-type] {
+  border-style: solid;
+  border-color: var(--kp-drop-color);
+}
+
+.kp-indefinite-hold {
+  width: 40px;
+  height: 40px;
+  border-radius: 6px;
+  outline: 1px solid var(--color-level-warning, #ee9b3a);
+  overflow: hidden;
+}
+
+.kp-indefinite-hold img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border: none;
+}
+
+.kp-indefinite-hold.kp-movable {
+  cursor: grab;
 }
 
 /* Insert line: a thin bar on the gap where the combatant would land */

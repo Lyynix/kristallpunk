@@ -90,4 +90,14 @@
       data-tooltip="KRISTALLPUNK.Combat.HandleHint"></i>
   </li>
   {{/each}}
+  <li class="kp-indefinite-holds">
+    <span>{{localize 'KRISTALLPUNK.Combat.Zone.HoldIndefinitely'}}</span>
+    {{#each indefiniteHolds}}
+    <div class="kp-indefinite-hold{{#if canMove}} kp-movable{{/if}}"
+      data-kp-combatant-id="{{ id }}"
+      data-tooltip aria-label="{{localize 'KRISTALLPUNK.Combat.Hold' name=name}}">
+      <img class="token-image" src="{{ img }}" alt="">
+    </div>
+    {{/each}}
+  </li>
 </ol>
