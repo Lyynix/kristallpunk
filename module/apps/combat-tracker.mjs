@@ -1,3 +1,4 @@
+import { postActionMessage } from "../api/action-message.mjs";
 import {
   canMove,
   HOLD_INDEFINITELY,
@@ -297,9 +298,7 @@ export default class KristallpunkCombatTracker extends foundry.applications.side
     lineEl.hidden = false;
 
     let dropType = KristallpunkCombatTracker.#DROP_TYPES[result.type];
-    if (result.type === RESOLVE_TURN_ORDER_TYPE.HOLD && this.#drag.stepInGap === to) {
-      dropType = KristallpunkCombatTracker.#DROP_TYPES.stepIn;
-    }
+    if (this.#isStepIn(result, to)) dropType = KristallpunkCombatTracker.#DROP_TYPES.stepIn;
 
     lineEl.style.gridRow = `${this._gridLine(to)}`;
     lineEl.dataset.kpType = result.type;
@@ -339,9 +338,24 @@ export default class KristallpunkCombatTracker extends foundry.applications.side
     const result = this.#drag.to === "indefinite" ? this.#drag.indefiniteResult : this.#drag.results[this.#drag.to];
     const combatant = this.viewed.combatants.get(this.#drag.combatantId);
 
-    await KristallpunkCombatTracker.#applyTurnOrderChange(combatant, result, this.#drag.turn);
+    if (this.#drag.to === "indefinite" && result.type === RESOLVE_TURN_ORDER_TYPE.HOLD) {
+      await this.viewed.holdIndefinitely(combatant);
+    } else {
+      const isStepIn = this.#isStepIn(result, this.#drag.to);
+      await KristallpunkCombatTracker.#applyTurnOrderChange(combatant, result, this.#drag.turn);
+      if (isStepIn) await postActionMessage(combatant, "KRISTALLPUNK.Combat.StepInMessage");
+    }
+  }
 
-    if (this.viewed.combatant?.system.hold === HOLD_INDEFINITELY) await this.viewed.nextTurn();
+  /**
+   * Whether a drop at a gap is a step-in: a hold right in front of the active combatant, who is interrupted. (#61, #73)
+   * Reads the step-in gap from the current drag, so it must be called before the drag is cleared.
+   * @param {object} result - The result of resolveTurnOrderChange for that gap.
+   * @param {number|"indefinite"} to - The gap index, or "indefinite" for the area of indefinite holds.
+   * @returns {boolean}
+   */
+  #isStepIn(result, to) {
+    return result.type === RESOLVE_TURN_ORDER_TYPE.HOLD && to === this.#drag.stepInGap;
   }
 
   /**
@@ -382,6 +396,7 @@ export default class KristallpunkCombatTracker extends foundry.applications.side
     });
     if (!turnOrderChangeResult) return;
     await KristallpunkCombatTracker.#applyTurnOrderChange(combatant, turnOrderChangeResult, turn);
+    await postActionMessage(combatant, "KRISTALLPUNK.Combat.StepInMessage");
   }
 
   /**

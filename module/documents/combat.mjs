@@ -58,6 +58,22 @@ export default class KristallpunkCombat extends foundry.documents.Combat {
   }
 
   /**
+   * Let a combatant hold indefinitely, without a fixed place to step back in, until the end of the round.
+   * The turn index stays the same, so the next combatant takes over if the active one holds;
+   * if the active combatant is then one who holds indefinitely, the turn advances. (KR p. 14, #73)
+   * Does nothing before the combat has started
+   * @param {Combatant} combatant - The combatant who holds.
+   * @returns {Promise<this>}
+   */
+  async holdIndefinitely(combatant) {
+    if (!this.started) return this;
+
+    await combatant.update({ "system.hold": rules.HOLD_INDEFINITELY }, { combatTurn: this.turn });
+    if (this.combatant?.system.hold === rules.HOLD_INDEFINITELY) await this.nextTurn();
+    return this;
+  }
+
+  /**
    * Rewind the combat to the previous round, onto the last combatant who may act.
    * Skips combatants who hold indefinitely. (KR p. 14, #73)
    * Unlike Foundry, defeated combatants are also skipped when skipDefeated is set, the same as moving forward.
