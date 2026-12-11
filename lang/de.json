@@ -101,6 +101,7 @@
       "Decrease": "Einen weniger"
     },
     "Hotbar": {
+      "Actions": "Am Zug:",
       "NoFigure": "Hier erscheint eine Figur, sobald du ein Token auswählst oder dir eine Figur zugewiesen ist.",
       "Checks": "Proben",
       "Derived": "Abgeleitet",
@@ -513,10 +514,12 @@
       },
       "Zone": {
         "TieOrder": "Initiativegruppe",
-        "Hold": "Aufhalten"
+        "Hold": "Aufhalten",
+        "HoldIndefinitely": "Unbestimmt aufhalten"
       },
       "HandleHint": "In der Zugreihenfolge verschieben",
       "StepIn": "Jetzt eingreifen: {name}",
+      "StepInMessage": "{name} greift jetzt ein.",
       "Hold": "{name} hält in dieser Runde auf"
     },
     "Combatant": {
@@ -529,6 +532,19 @@
           "label": "Aufhalten",
           "hint": "Position in der Zugreihenfolge, wenn die Figur aufhält: höher ist früher dran. Leer, wenn sie nicht aufhält. Wird beim Verschieben im Konflikttracker gesetzt und gilt nur für die laufende Runde."
         }
+      }
+    },
+    "Action": {
+      "Pass": {
+        "Label": "Nichts tun",
+        "Message": "{name} tut in dieser Runde nichts."
+      },
+      "Hold": {
+        "Label": "Aufhalten",
+        "Message": "{name} hält in dieser Runde auf."
+      },
+      "Warning": {
+        "NotAvailable": "Die Aktion ist nicht verfügbar"
       }
     },
     "Effects": {

@@ -88,6 +88,34 @@
     {{!-- Add Handle --}}
     <i class="fa-solid fa-grip-vertical kp-handle {{#unless canMove}}kp-hidden{{/unless}}" aria-hidden="true"
       data-tooltip="KRISTALLPUNK.Combat.HandleHint"></i>
+
+    {{!-- Actions of the active combatant (#73) --}}
+    {{#if availableActions}}
+    <ol class="kp-actions plain">
+      {{#each availableActions}}
+      <li class="kp-action">
+        <button type="button"
+          class="kp-action-button"
+          data-action="performAction"
+          data-kp-action-key="{{ key }}"
+          data-tooltip
+          aria-label="{{ localize label }}">
+          <i class="{{ icon }}" aria-hidden="true"></i>
+        </button>
+      </li>
+      {{/each}}
+    </ol>
+    {{/if}}
   </li>
   {{/each}}
+  <li class="kp-indefinite-holds">
+    <span>{{localize 'KRISTALLPUNK.Combat.Zone.HoldIndefinitely'}}</span>
+    {{#each indefiniteHolds}}
+    <div class="kp-indefinite-hold{{#if canMove}} kp-movable{{/if}}"
+      data-kp-combatant-id="{{ id }}"
+      data-tooltip aria-label="{{localize 'KRISTALLPUNK.Combat.Hold' name=name}}">
+      <img class="token-image" src="{{ img }}" alt="">
+    </div>
+    {{/each}}
+  </li>
 </ol>

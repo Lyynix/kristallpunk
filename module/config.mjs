@@ -5,6 +5,9 @@
  * Top level: game vocabulary that applies to every figure and the whole system.
  * Per actor type (e.g. `protagonist`): rules that only apply to that type.
  */
+import * as actions from "./actions/_module.mjs";
+/** @import { KristallpunkAction } from "./actions/_module.mjs" */
+
 export const KRISTALLPUNK = {
   /* -------------------------------------------- */
   /*  Game vocabulary                             */
@@ -71,6 +74,15 @@ export const KRISTALLPUNK = {
     acting: { attribute: "empathy", label: "KRISTALLPUNK.Skill.Acting" },
     science: { attribute: "intelligence", label: "KRISTALLPUNK.Skill.Science" }
   },
+
+  /**
+   * Actions the active combatant can choose in its turn, by key (#73). The system's own actions are defined in
+   * `module/actions/`. Each one has a `label`, an `icon` and two functions that receive `{ combatant, combat }`:
+   * `isAvailable` (whether it can be chosen right now) and `perform` (what it does, including its chat message).
+   * Other modules add their own actions under a new key during their init hook.
+   * @type {Record<string, KristallpunkAction>}
+   */
+  actions: { ...actions },
 
   /**
    * Derived values; checks on them cost no stamina (Kurzregeln 1.0, p. 6–7).

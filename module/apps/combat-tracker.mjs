@@ -1,4 +1,12 @@
-import { canMove, RESOLVE_TURN_ORDER_TYPE, resolveTurnOrderChange } from "../rules/combat.mjs";
+import { postActionMessage } from "../api/action-message.mjs";
+import { availableActions, performAction } from "../api/actions.mjs";
+import {
+  canMove,
+  HOLD_INDEFINITELY,
+  previousTurnIndex,
+  RESOLVE_TURN_ORDER_TYPE,
+  resolveTurnOrderChange
+} from "../rules/combat.mjs";
 
 const TEMPLATES = "systems/kristallpunk/templates/combat";
 
@@ -19,13 +27,16 @@ export default class KristallpunkCombatTracker extends foundry.applications.side
 
   static DEFAULT_OPTIONS = {
     actions: {
-      stepIn: KristallpunkCombatTracker.#onStepIn
+      stepIn: KristallpunkCombatTracker.#onStepIn,
+      performAction: KristallpunkCombatTracker.#onPerformAction
     }
   };
 
   /**
-   * Stores the calculated changes when dragged
-   * @type {{combatantId: string, from: number, to: number, order: Array, turn: number|null, results: Array, stepInGap: number|null}|null}
+   * Stores the calculated changes when dragged.
+   * `to` is the gap index under the pointer, or "indefinite" over the area of indefinite holds (#73).
+   * `indefiniteResult` is the result of a drop on that area.
+   * @type {{combatantId: string, from: number, to: number|"indefinite"|undefined, order: Array, turn: number|null, results: Array, stepInGap: number|null, indefiniteResult: object}|null}
    */
   #drag = null;
 
@@ -38,6 +49,7 @@ export default class KristallpunkCombatTracker extends foundry.applications.side
   /**
    * Prepare render context for the tracker part.
    * Adds information for combatants that can step in and where they can. (#61)
+   * Moves combatants holding indefinitely from `turns` to `indefiniteHolds`, shown as tiles below the rows. (#73)
    * @param {ApplicationRenderContext} context
    * @param {HandlebarsRenderOptions} options
    * @returns {Promise<void>}
@@ -51,6 +63,13 @@ export default class KristallpunkCombatTracker extends foundry.applications.side
     const combat = this.viewed;
     if (!combat) return;
     const combatants = combat.turns;
+
+    // Images of all combatants, before indefinite holds are split off (needed for step-ins)
+    const images = new Map(context.turns.map(t => [t.id, t.img]));
+
+    const [rows, indefiniteHolds] = context.turns.partition(t => t.isHoldingIndefinitely);
+    context.turns = rows;
+    context.indefiniteHolds = indefiniteHolds;
 
     // Check whether combat has started.
     const turn = KristallpunkCombatTracker.#getTurn(combat);
@@ -73,8 +92,7 @@ export default class KristallpunkCombatTracker extends foundry.applications.side
     if (stepInBelow) stepInTurn = context.turns.at(-1);
 
     // Write holding combatants (stepIns) and whether the cursor will be below a row (stepInBelow) into the context of that row.
-    const findImg = c => context.turns.find(t => t.id === c.id).img;
-    stepInTurn.stepIns = ableToStepIn.map(c => ({ id: c.id, name: c.name, img: findImg(c) }));
+    stepInTurn.stepIns = ableToStepIn.map(c => ({ id: c.id, name: c.name, img: images.get(c.id) }));
     stepInTurn.stepInBelow = stepInBelow;
   }
 
@@ -101,6 +119,8 @@ export default class KristallpunkCombatTracker extends foundry.applications.side
 
     turnContext.canMove = movable && combatant.isOwner;
     turnContext.isHolding = Number.isFinite(combatant.system.hold);
+    turnContext.isHoldingIndefinitely = combatant.system.hold === HOLD_INDEFINITELY;
+    turnContext.availableActions = availableActions(combatant);
 
     return turnContext;
   }
@@ -123,8 +143,8 @@ export default class KristallpunkCombatTracker extends foundry.applications.side
     this.#drag = null;
 
     const dragDrop = new foundry.applications.ux.DragDrop.implementation({
-      dragSelector: `li.combatant[data-combatant-id] i.kp-handle:not(.kp-hidden)`,
-      dropSelector: `li.combatant[data-combatant-id]`,
+      dragSelector: `li.combatant[data-combatant-id] i.kp-handle:not(.kp-hidden), .kp-indefinite-hold.kp-movable[data-kp-combatant-id]`,
+      dropSelector: `li.combatant[data-combatant-id], li.kp-indefinite-holds`,
       callbacks: {
         dragstart: this.#onDragStart.bind(this),
         dragover: this.#onDragOver.bind(this),
@@ -134,20 +154,27 @@ export default class KristallpunkCombatTracker extends foundry.applications.side
     });
     dragDrop.bind(this.element);
 
-    const combatantElements = this.element.querySelectorAll("li.combatant[data-combatant-id]");
-    combatantElements.forEach(element => {
-      if (!this.#lastTops.has(element.dataset.combatantId)) return;
-      element.animate(
-        [
-          {
-            transform: `translateY(${this.#lastTops.get(element.dataset.combatantId) - element.getBoundingClientRect().top}px)`
-          },
-          { transform: "translateY(0)" }
-        ],
-        { duration: 200, easing: "ease-out" }
-      );
-    });
+    // Animate after all render hooks have run: Dice So Nice rearranges the rows in its renderCombatTracker hook
+    // while initiative dice are still rolling, and the positions measured before that would be wrong. (#73)
+    const lastTops = new Map(this.#lastTops);
     this.#lastTops.clear();
+    requestAnimationFrame(() => {
+      if (this.element.querySelector(".dsn-initiative-pending")) return;
+
+      const combatantElements = this.element.querySelectorAll("li.combatant[data-combatant-id]");
+      combatantElements.forEach(element => {
+        if (!lastTops.has(element.dataset.combatantId)) return;
+        element.animate(
+          [
+            {
+              transform: `translateY(${lastTops.get(element.dataset.combatantId) - element.getBoundingClientRect().top}px)`
+            },
+            { transform: "translateY(0)" }
+          ],
+          { duration: 200, easing: "ease-out" }
+        );
+      });
+    });
   }
 
   /**
@@ -166,12 +193,12 @@ export default class KristallpunkCombatTracker extends foundry.applications.side
   };
 
   #onDragStart(event) {
-    const targetEl = event.currentTarget.closest("li.combatant[data-combatant-id]");
+    const targetEl = event.currentTarget.closest("[data-combatant-id], [data-kp-combatant-id]");
 
     const image = targetEl.querySelector("img.token-image");
     event.dataTransfer.setDragImage(image, image.width / 2, image.height / 2);
 
-    const combatantId = targetEl.dataset.combatantId;
+    const combatantId = targetEl.dataset.combatantId ?? targetEl.dataset.kpCombatantId;
     const combat = this.viewed;
     const from = combat.turns.findIndex(combatant => combatant.id === combatantId);
     const order = combat.turns.map(combatant => CONFIG.Combat.documentClass._getCombatantValues(combatant));
@@ -194,7 +221,13 @@ export default class KristallpunkCombatTracker extends foundry.applications.side
           acrossGroups: game.user.isGM
         });
       }),
-      stepInGap: KristallpunkCombatTracker.#getStepInGap(combat)
+      stepInGap: KristallpunkCombatTracker.#getStepInGap(combat),
+      indefiniteResult:
+        combat.turns[from].system.hold === HOLD_INDEFINITELY
+          ? { type: RESOLVE_TURN_ORDER_TYPE.NO_CHANGE, value: null }
+          : canMove({ initiative: combat.turns[from].initiative, from, turn })
+            ? { type: RESOLVE_TURN_ORDER_TYPE.HOLD, value: HOLD_INDEFINITELY }
+            : { type: RESOLVE_TURN_ORDER_TYPE.FORBIDDEN, value: null }
     };
 
     const types = this.#drag.results.map(r => r.type);
@@ -229,46 +262,66 @@ export default class KristallpunkCombatTracker extends foundry.applications.side
 
   #onDragOver(event) {
     if (!this.#drag) return;
+
+    const holdsEl = this.element.querySelector(".kp-indefinite-holds");
+    const lineEl = this.#getDropLine();
+
+    // Over the area of indefinite holds: color the area instead of showing the line (#73)
+    if (event.currentTarget === holdsEl) {
+      const result = this.#drag.indefiniteResult;
+      event.dataTransfer.dropEffect = result.type === RESOLVE_TURN_ORDER_TYPE.FORBIDDEN ? "none" : "move";
+      if (this.#drag.to === "indefinite") return;
+      this.#drag.to = "indefinite";
+
+      holdsEl.dataset.kpType = result.type;
+      lineEl.hidden = true;
+      return;
+    }
+
+    // Over a row: show the line in the gap
     const combatantId = event.currentTarget.dataset.combatantId;
     const lineIndex = this.viewed.turns.findIndex(combatant => combatant.id === combatantId);
     if (lineIndex === -1) return;
 
     const rect = event.currentTarget.getBoundingClientRect();
     const below = event.clientY > rect.top + rect.height / 2;
-    const to = below ? lineIndex + 1 : lineIndex;
+    const toIndex = below ? lineIndex + 1 : lineIndex;
+
+    // Indefinite holds are not shown as rows, so the gaps above and below their block look like one gap.
+    // Use the one directly below the last row above that is not an indefinite hold. (#73)
+    // previousTurnIndex returns the index of that row, the gap is the one after it.
+    const to = (previousTurnIndex({ order: this.#drag.order, turn: toIndex }) ?? -1) + 1;
 
     const result = this.#drag.results[to];
-    if (result.type === RESOLVE_TURN_ORDER_TYPE.FORBIDDEN) event.dataTransfer.dropEffect = "none";
-    else event.dataTransfer.dropEffect = "move";
-
+    event.dataTransfer.dropEffect = result.type === RESOLVE_TURN_ORDER_TYPE.FORBIDDEN ? "none" : "move";
     if (this.#drag.to === to) return;
-
-    let dropType = KristallpunkCombatTracker.#DROP_TYPES[result.type];
-
-    if (result.type === RESOLVE_TURN_ORDER_TYPE.HOLD && this.#drag.stepInGap === to) {
-      dropType = KristallpunkCombatTracker.#DROP_TYPES.stepIn;
-    }
-
-    let lineEl;
-    let lineSpan;
-    if (this.#drag.to === undefined) {
-      lineEl = document.createElement("li");
-      lineEl.classList.add("kp-drop-line");
-
-      lineSpan = document.createElement("span");
-
-      lineEl.appendChild(lineSpan);
-      this.element.querySelector("ol.combat-tracker").appendChild(lineEl);
-    } else {
-      lineEl = this.element.querySelector(".kp-drop-line");
-      lineSpan = this.element.querySelector(".kp-drop-line span");
-    }
     this.#drag.to = to;
 
-    lineEl.style.gridRow = `${this._gridLine(this.#drag.to)}`;
-    lineEl.dataset.kpType = result.type;
+    delete holdsEl.dataset.kpType;
+    lineEl.hidden = false;
 
-    lineSpan.innerHTML = `<i class="fa-solid ${dropType.icon}" aria-hidden="true"></i>${game.i18n.localize(dropType.line)}`;
+    let dropType = KristallpunkCombatTracker.#DROP_TYPES[result.type];
+    if (this.#isStepIn(result, to)) dropType = KristallpunkCombatTracker.#DROP_TYPES.stepIn;
+
+    lineEl.style.gridRow = `${this._gridLine(to)}`;
+    lineEl.dataset.kpType = result.type;
+    lineEl.querySelector("span").innerHTML =
+      `<i class="fa-solid ${dropType.icon}" aria-hidden="true"></i>${game.i18n.localize(dropType.line)}`;
+  }
+
+  /**
+   * Returns the drop line of the current drag and creates it on first use. (#61, #73)
+   * @returns {HTMLLIElement}
+   */
+  #getDropLine() {
+    let lineEl = this.element.querySelector(".kp-drop-line");
+    if (lineEl) return lineEl;
+
+    lineEl = document.createElement("li");
+    lineEl.classList.add("kp-drop-line");
+    lineEl.appendChild(document.createElement("span"));
+    this.element.querySelector("ol.combat-tracker").appendChild(lineEl);
+    return lineEl;
   }
 
   #onDragEnd() {
@@ -278,16 +331,48 @@ export default class KristallpunkCombatTracker extends foundry.applications.side
     list.querySelectorAll(".kp-drop-zone").forEach(zoneEl => zoneEl.remove());
     list.querySelectorAll(".kp-drop-line").forEach(zoneEl => zoneEl.remove());
     list.classList.remove("kp-dragging");
+    delete list.querySelector("li.kp-indefinite-holds").dataset.kpType;
     this.#drag = null;
   }
 
   async #onDrop(event) {
     if (!this.#drag) return;
 
-    const result = this.#drag.results[this.#drag.to];
+    const result = this.#drag.to === "indefinite" ? this.#drag.indefiniteResult : this.#drag.results[this.#drag.to];
     const combatant = this.viewed.combatants.get(this.#drag.combatantId);
 
-    await KristallpunkCombatTracker.#applyTurnOrderChange(combatant, result, this.#drag.turn);
+    if (this.#drag.to === "indefinite" && result.type === RESOLVE_TURN_ORDER_TYPE.HOLD) {
+      await this.viewed.holdIndefinitely(combatant);
+    } else {
+      const isStepIn = this.#isStepIn(result, this.#drag.to);
+      await KristallpunkCombatTracker.#applyTurnOrderChange(combatant, result, this.#drag.turn);
+      if (isStepIn) await postActionMessage(combatant, "KRISTALLPUNK.Combat.StepInMessage");
+    }
+  }
+
+  /**
+   * Whether a drop at a gap is a step-in: a hold right in front of the active combatant, who is interrupted. (#61, #73)
+   * Reads the step-in gap from the current drag, so it must be called before the drag is cleared.
+   * @param {object} result - The result of resolveTurnOrderChange for that gap.
+   * @param {number|"indefinite"} to - The gap index, or "indefinite" for the area of indefinite holds.
+   * @returns {boolean}
+   */
+  #isStepIn(result, to) {
+    return result.type === RESOLVE_TURN_ORDER_TYPE.HOLD && to === this.#drag.stepInGap;
+  }
+
+  /**
+   * Handles a click on an action button of the active combatant and performs that action. (#73)
+   * @param {PointerEvent} event
+   * @param {HTMLElement} target - The button, carrying the action key in data-kp-action-key.
+   * @returns {Promise<void>}
+   */
+  static async #onPerformAction(event, target) {
+    const combatantId = target.closest("[data-combatant-id]").dataset.combatantId;
+    const combatant = this.viewed.combatants.get(combatantId);
+    const key = target.dataset.kpActionKey;
+
+    await performAction(combatant, key);
   }
 
   /**
@@ -328,6 +413,7 @@ export default class KristallpunkCombatTracker extends foundry.applications.side
     });
     if (!turnOrderChangeResult) return;
     await KristallpunkCombatTracker.#applyTurnOrderChange(combatant, turnOrderChangeResult, turn);
+    await postActionMessage(combatant, "KRISTALLPUNK.Combat.StepInMessage");
   }
 
   /**
@@ -434,6 +520,10 @@ export default class KristallpunkCombatTracker extends foundry.applications.side
    * @returns {number} - The calculated gap.
    */
   _gridLine(gap) {
-    return this.viewed.turns.slice(0, gap).filter(combatant => combatant.visible).length + 1;
+    return (
+      this.viewed.turns
+        .slice(0, gap)
+        .filter(combatant => combatant.visible && combatant.system.hold !== HOLD_INDEFINITELY).length + 1
+    );
   }
 }

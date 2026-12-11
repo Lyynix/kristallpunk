@@ -3,6 +3,24 @@
       the short form of the status tracker instead (class "checks-open", set by the bar). --}}
 <div class="token-hotbar">
   <div class="figure">
+    {{#if combatInfo.actions}}
+    <ol class="plain kp-figure-actions" data-tooltip-anchor data-kp-combatant-id="{{ combatInfo.combatantId }}">
+      <li>
+        <span class="kp-figure-actions-label">{{localize "KRISTALLPUNK.Hotbar.Actions"}}</span>
+      </li>
+      {{#each combatInfo.actions}}
+      <li>
+        <button type="button"
+          class="kp-action-button"
+          data-action="performAction"
+          data-kp-action-key="{{ key }}"
+          data-tooltip aria-label="{{ localize label }}">
+          <i class="{{ icon }}" aria-hidden="true"></i>
+        </button>
+      </li>
+      {{/each}}
+    </ol>
+    {{/if}}
     <button type="button" class="figure-portrait" data-tooltip="{{localize hint}}"
             aria-label="{{name}} · {{localize hint}}">
       <img src="{{img}}" alt="">

@@ -6,6 +6,7 @@
 
 import { prepareStatusTracker } from "./status-tracker.mjs";
 import { openRequestsFor } from "../data/check-request-message.mjs";
+import { availableActions } from "../api/actions.mjs";
 
 /** Template path; the bar loads it as a partial under this name before its first render. */
 export const TEMPLATE = "systems/kristallpunk/templates/ui/token-hotbar.hbs";
@@ -36,8 +37,10 @@ export function currentFigure() {
  * Image: the token's image, otherwise the actor's portrait (see figureImage). Name: the token's name, so unlinked tokens
  * of the same actor can be told apart, otherwise the actor's name.
  * The status tracker is the same building block as on the sheet; only owners may change it or roll.
+ * `combatInfo` is the figure's part in the current combat, see prepareCombatInfo (#73).
  * @returns {{actor: Actor, editable: boolean, name: string, img: string, tokenId: string|null, hint: string,
- *   statusTracker: object, statusSummary: object, checks: object}|null}  null if there is no figure to show.
+ *   statusTracker: object, statusSummary: object, checks: object, combatInfo: object|null}|null}
+ *   null if there is no figure to show.
  */
 export function prepareTokenHotbar() {
   const { actor, token } = currentFigure();
@@ -48,6 +51,7 @@ export function prepareTokenHotbar() {
     statusTracker: prepareStatusTracker(actor),
     statusSummary: prepareStatusSummary(actor),
     checks: prepareChecks(actor),
+    combatInfo: prepareCombatInfo(actor, token),
     name: token?.document.name || actor.name,
     img: figureImage(actor, token),
     tokenId: token?.id ?? null,
@@ -118,6 +122,26 @@ export function prepareChecks(actor) {
 }
 
 /**
+ * What the bar shows of the current combat for the shown figure. For now only while the figure is the active
+ * combatant: its id and the actions it can choose (#73). Meant to grow with further combat information.
+ * With a token, only that token counts, so unlinked tokens of the same actor are told apart;
+ * without one, the actor is compared. Which actions the user may choose is up to availableActions,
+ * so the list may be empty even for the active combatant.
+ * @param {Actor} actor
+ * @param {Token|null} token
+ * @returns {{combatantId: string, actions: import("../api/actions.mjs").AvailableAction[]}|null}
+ *   null if there is no active combatant or it is not the shown figure.
+ */
+function prepareCombatInfo(actor, token) {
+  const activeCombatant = game.combat?.combatant;
+  if (!activeCombatant) return null;
+
+  const isActive = token ? token.id === activeCombatant.tokenId : actor.id === activeCombatant.actorId;
+  if (!isActive) return null;
+  return { combatantId: activeCombatant.id, actions: availableActions(activeCombatant) };
+}
+
+/**
  * Short form of the status tracker, shown while the checks (#32) or the macros (#35) are folded out:
  * per domain the wounds and the stamina as value and maximum, and the conviction.
  * @param {Actor} actor
@@ -159,6 +183,11 @@ export function registerTokenHotbarHooks() {
     if (!actor || !document) return false;
     return document.uuid === actor.uuid || (!!token && document.id === token.id);
   };
+
+  // Actions of the active combatant (#73): turn changes, combatants that change, the end of the combat
+  Hooks.on("combatTurnChange", refresh);
+  Hooks.on("updateCombatant", refresh);
+  Hooks.on("deleteCombat", refresh);
 
   Hooks.on("controlToken", refresh);
   Hooks.on("canvasReady", refresh);

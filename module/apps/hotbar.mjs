@@ -5,6 +5,7 @@ import { activateStatusTracker, TEMPLATE as STATUS_TRACKER } from "./status-trac
 import { rollCheck } from "../api/check.mjs";
 import { requestCheck } from "../api/request.mjs";
 import { figureOf, findRequest } from "../data/check-request-message.mjs";
+import { performAction } from "../api/actions.mjs";
 
 /** How long the pointer rests on the folded checks before they fold out, in ms. */
 const FOLD_OUT_DELAY = 150;
@@ -29,7 +30,8 @@ export default class KristallpunkHotbar extends foundry.applications.ui.Hotbar {
   static DEFAULT_OPTIONS = {
     classes: ["kristallpunk"],
     actions: {
-      toggleMacros: KristallpunkHotbar.#onToggleMacros
+      toggleMacros: KristallpunkHotbar.#onToggleMacros,
+      performAction: KristallpunkHotbar.#onPerformAction
     }
   };
 
@@ -248,5 +250,22 @@ export default class KristallpunkHotbar extends foundry.applications.ui.Hotbar {
    */
   static async #onToggleMacros() {
     await this.toggleMacros();
+  }
+
+  /**
+   * Perform an action of the shown figure while it is the active combatant (#73). The combatant comes from
+   * data-kp-combatant-id on the container of the actions, the action key from data-kp-action-key on the button.
+   * Whether the action may still be performed is checked by performAction.
+   * @param {PointerEvent} event
+   * @param {HTMLButtonElement} target  The clicked action button.
+   * @returns {Promise<void>}
+   * @this {KristallpunkHotbar}
+   */
+  static async #onPerformAction(event, target) {
+    const combatantId = target.closest("[data-kp-combatant-id]").dataset.kpCombatantId;
+    const combatant = game.combat.combatants.get(combatantId);
+    const key = target.dataset.kpActionKey;
+
+    await performAction(combatant, key);
   }
 }

@@ -4,9 +4,24 @@ import {
   TIE_ORDER,
   sortOrder,
   RESOLVE_TURN_ORDER_TYPE,
+  HOLD_INDEFINITELY,
   resolveTurnOrderChange,
-  canMove
+  canMove,
+  INITIATIVE_STEP,
+  nextTurnIndex,
+  previousTurnIndex
 } from "../../module/rules/combat.mjs";
+
+describe("HOLD_INDEFINITELY", () => {
+  it("survives storage unchanged (JSON round trip), unlike -Infinity", () => {
+    const json = JSON.stringify({ hold: HOLD_INDEFINITELY });
+    const parsed = JSON.parse(json);
+    assert.equal(parsed.hold, HOLD_INDEFINITELY);
+  });
+  it("is a finite number, so it counts as holding where holds are recognized by Number.isFinite", () => {
+    assert.ok(Number.isFinite(HOLD_INDEFINITELY));
+  });
+});
 
 describe("sortOrder", () => {
   describe("initiative", () => {
@@ -127,6 +142,35 @@ describe("sortOrder", () => {
         sortOrder({ initiative: 1, isProtagonist: false, hold: NaN }),
         sortOrder({ initiative: 1, isProtagonist: false })
       );
+    });
+  });
+
+  describe("hold indefinitely (KR p. 14, #73)", () => {
+    it("returns HOLD_INDEFINITELY for a combatant holding indefinitely", () => {
+      assert.equal(sortOrder({ initiative: 2, isProtagonist: false, hold: HOLD_INDEFINITELY }), HOLD_INDEFINITELY);
+    });
+    it("puts it behind every combatant with initiative, also negative initiatives and other holds", () => {
+      const withIni = sortOrder({ initiative: 2, isProtagonist: false });
+      const withNeg = sortOrder({ initiative: -2, isProtagonist: false });
+      const withHold = sortOrder({ initiative: 1, isProtagonist: false, hold: -5000 });
+      const indefinite = sortOrder({ initiative: 2, isProtagonist: false, hold: HOLD_INDEFINITELY });
+      assert.ok(withIni > indefinite);
+      assert.ok(withNeg > indefinite);
+      assert.ok(withHold > indefinite);
+    });
+    it("puts it before combatants without initiative", () => {
+      const withoutIni = sortOrder({ initiative: null, isProtagonist: false });
+      const withNegInfIni = sortOrder({ initiative: -Infinity, isProtagonist: false });
+      const indefinite = sortOrder({ initiative: 2, isProtagonist: false, hold: HOLD_INDEFINITELY });
+      assert.ok(indefinite > withoutIni);
+      assert.ok(indefinite > withNegInfIni);
+    });
+    it("gives the same sort value to several combatants holding indefinitely (the document breaks the tie)", () => {
+      const prot0 = sortOrder({ initiative: 2, isProtagonist: true, hold: HOLD_INDEFINITELY });
+      const prot1 = sortOrder({ initiative: 0, isProtagonist: false, tieOrder: 2, hold: HOLD_INDEFINITELY });
+      const prot2 = sortOrder({ initiative: -3, isProtagonist: false, hold: HOLD_INDEFINITELY });
+      assert.equal(prot0, prot1);
+      assert.equal(prot1, prot2);
     });
   });
 });
@@ -515,6 +559,190 @@ describe("resolveTurnOrderChange", () => {
       assert.equal(resultAcrossGroups.type, RESOLVE_TURN_ORDER_TYPE.TIE_ORDER);
     });
   });
+
+  describe("hold indefinitely as a neighbor (KR p. 14, #73)", () => {
+    it("treats them as no lower neighbor: dropping above them gives the same result as without them in the list", () => {
+      const turnOrder0 = new TestTurnOrder().pg("A", 4, 1).pg("B", 3, 1).pg("C", 2, 1);
+      const turnOrder1 = new TestTurnOrder().pg("A", 4, 1).pg("B", 3, 1).pg("C", 2, 1).pg("D", 1, 1, HOLD_INDEFINITELY);
+      const turn = turnOrder0.indexOf("A");
+      const from = turnOrder0.indexOf("B");
+      const to0 = turnOrder0.indexAfter("C");
+      const to1 = turnOrder1.indexBefore("D");
+      const result0 = resolveTurnOrderChange({ order: turnOrder0.combatants, from, to: to0, turn });
+      const result1 = resolveTurnOrderChange({ order: turnOrder1.combatants, from, to: to1, turn });
+
+      assert.deepEqual(result1, result0);
+    });
+    it("holds right behind the last regular combatant, at most two initiative steps below it", () => {
+      const turnOrder = new TestTurnOrder().pg("A", 4, 1).pg("B", 3, 1).pg("C", 2, 1).pg("D", 1, 1, HOLD_INDEFINITELY);
+      const turn = turnOrder.indexOf("A");
+      const from = turnOrder.indexOf("B");
+      const to = turnOrder.indexAfter("C");
+      const result = resolveTurnOrderChange({ order: turnOrder.combatants, from, to, turn });
+
+      assert.ok(result.value < sortOrder(turnOrder.get("C")));
+      assert.ok(result.value > sortOrder(turnOrder.get("C")) - 2 * INITIATIVE_STEP);
+    });
+    it("moves to the bottom of the last tie group above them as a tie order, between the bottom value and the minimum", () => {
+      const turnOrder = new TestTurnOrder().pg("A", 3, 1).pg("B", 2, 2).pg("C", 2, 1).pg("D", 1, 1, HOLD_INDEFINITELY);
+      const turn = turnOrder.indexOf("A");
+      const from = turnOrder.indexOf("B");
+      const to = turnOrder.indexAfter("C");
+      const result = resolveTurnOrderChange({ order: turnOrder.combatants, from, to, turn });
+
+      assert.equal(result.type, RESOLVE_TURN_ORDER_TYPE.TIE_ORDER);
+      assert.ok(result.value > TIE_ORDER.min);
+      assert.ok(result.value < turnOrder.get("C").tieOrder);
+    });
+    it("never returns HOLD_INDEFINITELY or another non-finite value as the result", () => {
+      const turnOrder = new TestTurnOrder()
+        .pg("A", 4, 1)
+        .pg("B", 3, 1)
+        .npc("C", 3, 1)
+        .pg("D", 2, 1)
+        .pg("E", 1, 1, HOLD_INDEFINITELY)
+        .npc("F", 1, 1, HOLD_INDEFINITELY);
+      const order = turnOrder.combatants;
+      const flagSets = [{}, { forceHold: true }, { acrossGroups: true }, { forceHold: true, acrossGroups: true }];
+
+      for (let from = 0; from < order.length; from++) {
+        for (let to = 0; to <= order.length; to++) {
+          for (const flags of flagSets) {
+            const result = resolveTurnOrderChange({ order, from, to, turn: 0, ...flags });
+            if (!("value" in result)) continue;
+            const where = `from ${order[from].name}, to ${to}, ${JSON.stringify(flags)}: ${result.value}`;
+            assert.notEqual(result.value, HOLD_INDEFINITELY, where);
+            assert.ok(Number.isFinite(result.value), where);
+          }
+        }
+      }
+    });
+  });
+
+  describe("positions among indefinite holds (KR p. 14, #73)", () => {
+    it("forbids dropping between or behind them, also with forceHold and acrossGroups", () => {
+      const turnOrder = new TestTurnOrder()
+        .pg("A", 3, 1)
+        .pg("B", 2, 2)
+        .pg("C", 2, 1)
+        .pg("D", 5, 1, HOLD_INDEFINITELY)
+        .pg("E", 4, 1, HOLD_INDEFINITELY);
+      const turn = turnOrder.indexOf("A");
+      const from = turnOrder.indexOf("B");
+      const toBetween = turnOrder.indexAfter("D");
+      const toAfter = turnOrder.indexAfter("E");
+      const flagSets = [{}, { forceHold: true }, { acrossGroups: true }, { forceHold: true, acrossGroups: true }];
+      for (const flags of flagSets) {
+        const resultBetween = resolveTurnOrderChange({
+          order: turnOrder.combatants,
+          from,
+          to: toBetween,
+          turn,
+          ...flags
+        });
+        const resultAfter = resolveTurnOrderChange({
+          order: turnOrder.combatants,
+          from,
+          to: toAfter,
+          turn,
+          ...flags
+        });
+
+        assert.equal(resultBetween.type, RESOLVE_TURN_ORDER_TYPE.FORBIDDEN);
+        assert.equal(resultAfter.type, RESOLVE_TURN_ORDER_TYPE.FORBIDDEN);
+      }
+    });
+    it("forbids the own place of a combatant holding indefinitely instead of no change (to === from + 1 inside the block)", () => {
+      const turnOrder = new TestTurnOrder()
+        .pg("A", 3, 1)
+        .pg("B", 2, 2)
+        .pg("C", 2, 1)
+        .pg("D", 5, 1, HOLD_INDEFINITELY)
+        .pg("E", 4, 1, HOLD_INDEFINITELY);
+      const turn = turnOrder.indexOf("A");
+      const from = turnOrder.indexOf("D");
+      const to = turnOrder.indexBefore("E");
+
+      const result = resolveTurnOrderChange({ order: turnOrder.combatants, from, to, turn });
+      assert.equal(result.type, RESOLVE_TURN_ORDER_TYPE.FORBIDDEN);
+    });
+  });
+
+  describe("moving an indefinite hold into the list (KR p. 14, #73)", () => {
+    it("holds within its own tie group, without forceHold (no tie order)", () => {
+      const turnOrder = new TestTurnOrder()
+        .pg("A", 3, 1)
+        .pg("B", 2, 2)
+        .pg("C", 2, 1)
+        .pg("D", 5, 1, HOLD_INDEFINITELY)
+        .pg("E", 2, 3, HOLD_INDEFINITELY);
+      const turn = turnOrder.indexOf("A");
+      const from = turnOrder.indexOf("E");
+      const to = turnOrder.indexBefore("C");
+
+      const result = resolveTurnOrderChange({ order: turnOrder.combatants, from, to, turn });
+      assert.equal(result.type, RESOLVE_TURN_ORDER_TYPE.HOLD);
+    });
+    it("holds in the gap above the block, although it is its own lower neighbor (no 'no change')", () => {
+      const turnOrder = new TestTurnOrder()
+        .pg("A", 3, 1)
+        .pg("B", 2, 2)
+        .pg("C", 2, 1)
+        .pg("D", 5, 1, HOLD_INDEFINITELY)
+        .pg("E", 4, 1, HOLD_INDEFINITELY);
+      const turn = turnOrder.indexOf("A");
+      const from = turnOrder.indexOf("D");
+      const to = turnOrder.indexAfter("C");
+
+      const result = resolveTurnOrderChange({ order: turnOrder.combatants, from, to, turn });
+      assert.equal(result.type, RESOLVE_TURN_ORDER_TYPE.HOLD);
+    });
+    it("still forbids a player to move it ahead of its own initiative", () => {
+      const turnOrder = new TestTurnOrder()
+        .pg("A", 3, 2)
+        .pg("B", 3, 1)
+        .pg("C", 2, 2)
+        .pg("D", 2, 1)
+        .pg("E", 2, 3, HOLD_INDEFINITELY)
+        .pg("F", 4, 1, HOLD_INDEFINITELY);
+      const turn = turnOrder.indexOf("A");
+      const from = turnOrder.indexOf("E");
+      const to = turnOrder.indexBefore("B");
+
+      const result = resolveTurnOrderChange({ order: turnOrder.combatants, from, to, turn });
+      assert.equal(result.type, RESOLVE_TURN_ORDER_TYPE.FORBIDDEN);
+    });
+    it("holds ahead of its own initiative with acrossGroups", () => {
+      const turnOrder = new TestTurnOrder()
+        .pg("A", 3, 2)
+        .pg("B", 3, 1)
+        .pg("C", 2, 2)
+        .pg("D", 2, 1)
+        .pg("E", 2, 3, HOLD_INDEFINITELY)
+        .pg("F", 4, 1, HOLD_INDEFINITELY);
+      const turn = turnOrder.indexOf("A");
+      const from = turnOrder.indexOf("E");
+      const to = turnOrder.indexBefore("B");
+
+      const result = resolveTurnOrderChange({ order: turnOrder.combatants, from, to, turn, acrossGroups: true });
+      assert.equal(result.type, RESOLVE_TURN_ORDER_TYPE.HOLD);
+    });
+    it("can step in 'now' in front of the active combatant", () => {
+      const turnOrder = new TestTurnOrder()
+        .pg("A", 3, 2)
+        .pg("B", 3, 1)
+        .pg("C", 2, 2)
+        .pg("D", 2, 1)
+        .pg("E", 2, 3, HOLD_INDEFINITELY)
+        .pg("F", 4, 1, HOLD_INDEFINITELY);
+      const turn = turnOrder.indexOf("C");
+      const from = turnOrder.indexOf("E");
+      const to = turnOrder.indexBefore("C");
+
+      const result = resolveTurnOrderChange({ order: turnOrder.combatants, from, to, turn, forceHold: true });
+      assert.equal(result.type, RESOLVE_TURN_ORDER_TYPE.HOLD);
+    });
+  });
 });
 
 describe("canMove", () => {
@@ -556,5 +784,144 @@ describe("canMove", () => {
       assert.equal(canMove({ initiative: 0, from: 2, turn: 1 }), true);
       assert.equal(canMove({ initiative: -2, from: 2, turn: 1 }), true);
     });
+  });
+});
+
+describe("nextTurnIndex", () => {
+  it("goes to the next combatant", () => {
+    const turnOrder = new TestTurnOrder().pg("A", 4, 1).pg("B", 3, 1).pg("C", 2, 1).pg("D", 1, 1);
+    const turn = turnOrder.indexOf("A");
+    const nextIndex = nextTurnIndex({ order: turnOrder.combatants, turn });
+
+    assert.equal(nextIndex, turnOrder.indexOf("B"));
+  });
+  it("skips combatants holding indefinitely, also several in a row", () => {
+    const turnOrder = new TestTurnOrder()
+      .pg("A", 4, 1)
+      .pg("B", 3, 1, HOLD_INDEFINITELY)
+      .pg("C", 2, 1, HOLD_INDEFINITELY)
+      .pg("D", null);
+    const turn = turnOrder.indexOf("A");
+    const nextIndex = nextTurnIndex({ order: turnOrder.combatants, turn });
+
+    assert.equal(nextIndex, turnOrder.indexOf("D"));
+  });
+  it("gives combatants without initiative behind the indefinite holds their turn", () => {
+    const turnOrder = new TestTurnOrder().pg("A", 4, 1).pg("B", 3, 1).pg("C", 2, 1, HOLD_INDEFINITELY).pg("D", null);
+    const turn = turnOrder.indexOf("B");
+    const nextIndex = nextTurnIndex({ order: turnOrder.combatants, turn });
+
+    assert.equal(nextIndex, turnOrder.indexOf("D"));
+  });
+  it("returns null when only indefinite holds follow (next round)", () => {
+    const turnOrder = new TestTurnOrder()
+      .pg("A", 4, 1)
+      .pg("B", 3, 1)
+      .pg("C", 2, 1, HOLD_INDEFINITELY)
+      .pg("D", 1, 1, HOLD_INDEFINITELY);
+    const turn = turnOrder.indexOf("B");
+    const nextIndex = nextTurnIndex({ order: turnOrder.combatants, turn });
+
+    assert.equal(nextIndex, null);
+  });
+  it("returns null at the end of the list (next round)", () => {
+    const turnOrder = new TestTurnOrder().pg("A", 4, 1).pg("B", 3, 1).pg("C", 2, 1).pg("D", 1, 1);
+    const turn = turnOrder.indexOf("D");
+    const nextIndex = nextTurnIndex({ order: turnOrder.combatants, turn });
+
+    assert.equal(nextIndex, null);
+  });
+  it("skips defeated combatants only with skipDefeated", () => {
+    const turnOrder = new TestTurnOrder().pg("A", 4, 1).pg("B", 3, 1).pg("C", 2, 1).pg("D", 1, 1);
+    turnOrder.get("B").isDefeated = true;
+    const turn = turnOrder.indexOf("A");
+    const nextIndex = nextTurnIndex({ order: turnOrder.combatants, turn });
+    const nextIndexSkip = nextTurnIndex({ order: turnOrder.combatants, turn, skipDefeated: true });
+
+    assert.equal(nextIndex, turnOrder.indexOf("B"));
+    assert.equal(nextIndexSkip, turnOrder.indexOf("C"));
+  });
+  it("skips a defeated combatant holding indefinitely also without skipDefeated", () => {
+    const turnOrder = new TestTurnOrder().pg("A", 4, 1).pg("B", 3, 1).pg("C", 2, 1).pg("D", 1, 1, HOLD_INDEFINITELY);
+    turnOrder.get("D").isDefeated = true;
+    const turn = turnOrder.indexOf("C");
+    const nextIndex = nextTurnIndex({ order: turnOrder.combatants, turn });
+
+    assert.equal(nextIndex, null);
+  });
+  it("returns the first combatant that may act when the combat has not started (turn null)", () => {
+    const turnOrder = new TestTurnOrder().pg("A", 4, 1).pg("B", 3, 1).pg("C", 2, 1).pg("D", 1, 1);
+    turnOrder.get("A").isDefeated = true;
+    const turn = null;
+    const nextIndex = nextTurnIndex({ order: turnOrder.combatants, turn });
+    const nextIndexSkip = nextTurnIndex({ order: turnOrder.combatants, turn, skipDefeated: true });
+
+    assert.equal(nextIndex, turnOrder.indexOf("A"));
+    assert.equal(nextIndexSkip, turnOrder.indexOf("B"));
+  });
+  it("returns null when no combatant may act at all", () => {
+    const turnOrder = new TestTurnOrder().pg("A", 2, 1).pg("B", 1, 1);
+    turnOrder.combatants.forEach(c => (c.isDefeated = true));
+    const turn = turnOrder.indexOf("A");
+    const nextIndex = nextTurnIndex({ order: turnOrder.combatants, turn, skipDefeated: true });
+
+    assert.equal(nextIndex, null);
+  });
+});
+
+describe("previousTurnIndex", () => {
+  it("goes to the previous combatant", () => {
+    const turnOrder = new TestTurnOrder().pg("A", 4, 1).pg("B", 3, 1).pg("C", 2, 1).pg("D", 1, 1);
+    const turn = turnOrder.indexOf("C");
+    const previousIndex = previousTurnIndex({ order: turnOrder.combatants, turn });
+
+    assert.equal(previousIndex, turnOrder.indexOf("B"));
+  });
+  it("skips combatants holding indefinitely, from a combatant without initiative back to the last regular one", () => {
+    const turnOrder = new TestTurnOrder()
+      .pg("A", 4, 1)
+      .pg("B", 3, 1)
+      .pg("C", 2, 1, HOLD_INDEFINITELY)
+      .pg("D", 1, 1, HOLD_INDEFINITELY)
+      .pg("E", null);
+    const turn = turnOrder.indexOf("E");
+    const previousIndex = previousTurnIndex({ order: turnOrder.combatants, turn });
+
+    assert.equal(previousIndex, turnOrder.indexOf("B"));
+  });
+  it("returns null at the start of the list (previous round)", () => {
+    const turnOrder = new TestTurnOrder().pg("A", 4, 1).pg("B", 3, 1).pg("C", 2, 1).pg("D", 1, 1);
+    const turn = turnOrder.indexOf("A");
+    const previousIndex = previousTurnIndex({ order: turnOrder.combatants, turn });
+
+    assert.equal(previousIndex, null);
+  });
+  it("skips defeated combatants only with skipDefeated", () => {
+    const turnOrder = new TestTurnOrder().pg("A", 4, 1).pg("B", 3, 1).pg("C", 2, 1).pg("D", 1, 1);
+    turnOrder.get("B").isDefeated = true;
+    const turn = turnOrder.indexOf("C");
+    const previousIndex = previousTurnIndex({ order: turnOrder.combatants, turn });
+    const previousIndexSkip = previousTurnIndex({ order: turnOrder.combatants, turn, skipDefeated: true });
+
+    assert.equal(previousIndex, turnOrder.indexOf("B"));
+    assert.equal(previousIndexSkip, turnOrder.indexOf("A"));
+  });
+  it("returns the last combatant that may act for turn null (previous round)", () => {
+    const turnOrder = new TestTurnOrder().pg("A", 4, 1).pg("B", 3, 1).pg("C", 2, 1, HOLD_INDEFINITELY);
+    turnOrder.get("B").isDefeated = true;
+    const turn = null;
+    const previousIndex = previousTurnIndex({ order: turnOrder.combatants, turn });
+    const previousIndexSkip = previousTurnIndex({ order: turnOrder.combatants, turn, skipDefeated: true });
+
+    assert.equal(previousIndex, turnOrder.indexOf("B"));
+    assert.equal(previousIndexSkip, turnOrder.indexOf("A"));
+  });
+  it("returns null when no combatant may act at all", () => {
+    const turnOrder = new TestTurnOrder().pg("A", 2, 1).pg("B", 1, 1, HOLD_INDEFINITELY);
+    turnOrder.get("A").isDefeated = true;
+    const turn = null;
+    const previousIndex = previousTurnIndex({ order: turnOrder.combatants, turn, skipDefeated: true });
+
+    assert.equal(previousIndex, null);
   });
 });
