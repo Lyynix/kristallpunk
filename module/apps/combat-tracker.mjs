@@ -1,4 +1,5 @@
 import { postActionMessage } from "../api/action-message.mjs";
+import { availableActions, performAction } from "../api/actions.mjs";
 import {
   canMove,
   HOLD_INDEFINITELY,
@@ -26,7 +27,8 @@ export default class KristallpunkCombatTracker extends foundry.applications.side
 
   static DEFAULT_OPTIONS = {
     actions: {
-      stepIn: KristallpunkCombatTracker.#onStepIn
+      stepIn: KristallpunkCombatTracker.#onStepIn,
+      performAction: KristallpunkCombatTracker.#onPerformAction
     }
   };
 
@@ -118,6 +120,7 @@ export default class KristallpunkCombatTracker extends foundry.applications.side
     turnContext.canMove = movable && combatant.isOwner;
     turnContext.isHolding = Number.isFinite(combatant.system.hold);
     turnContext.isHoldingIndefinitely = combatant.system.hold === HOLD_INDEFINITELY;
+    turnContext.availableActions = availableActions(combatant);
 
     return turnContext;
   }
@@ -356,6 +359,20 @@ export default class KristallpunkCombatTracker extends foundry.applications.side
    */
   #isStepIn(result, to) {
     return result.type === RESOLVE_TURN_ORDER_TYPE.HOLD && to === this.#drag.stepInGap;
+  }
+
+  /**
+   * Handles a click on an action button of the active combatant and performs that action. (#73)
+   * @param {PointerEvent} event
+   * @param {HTMLElement} target - The button, carrying the action key in data-kp-action-key.
+   * @returns {Promise<void>}
+   */
+  static async #onPerformAction(event, target) {
+    const combatantId = target.closest("[data-combatant-id]").dataset.combatantId;
+    const combatant = this.viewed.combatants.get(combatantId);
+    const key = target.dataset.kpActionKey;
+
+    await performAction(combatant, key);
   }
 
   /**

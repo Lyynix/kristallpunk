@@ -13,6 +13,7 @@ import { postActionMessage } from "../api/action-message.mjs";
 export const hold = {
   label: "KRISTALLPUNK.Action.Hold.Label",
   icon: "fa-solid fa-hourglass-half",
+  sort: 10,
 
   /**
    * Whether the combatant may hold right now. Whether the combat has started, the combatant is active and the user

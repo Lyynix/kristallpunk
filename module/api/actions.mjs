@@ -17,6 +17,8 @@ import { KRISTALLPUNK } from "../config.mjs";
  * @property {string} icon     Font Awesome classes.
  */
 
+export const ACTION_SORT_DEFAULT = 100;
+
 /**
  * The actions a combatant can choose right now, in the order of CONFIG.KRISTALLPUNK.actions.
  * Empty unless the combat has started, the combatant is the active one and the current user owns it (or is a GM).
@@ -29,6 +31,7 @@ export function availableActions(combatant) {
 
   return Object.entries(CONFIG.KRISTALLPUNK.actions)
     .filter(([, action]) => action.isAvailable(context))
+    .sort(([, a0], [, a1]) => (a1.sort ?? ACTION_SORT_DEFAULT) - (a0.sort ?? ACTION_SORT_DEFAULT))
     .map(([key, action]) => ({ key, label: action.label, icon: action.icon }));
 }
 

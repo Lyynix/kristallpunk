@@ -10,6 +10,7 @@ import { postActionMessage } from "../api/action-message.mjs";
 export const pass = {
   label: "KRISTALLPUNK.Action.Pass.Label",
   icon: "fa-solid fa-forward",
+  sort: 0,
 
   /**
    * Whether the combatant may pass right now. Whether the combat has started, the combatant is active and the user

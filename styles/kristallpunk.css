@@ -2514,6 +2514,57 @@ li.kp-indefinite-holds[data-kp-type="noChange"] {
   outline: 1.5px solid var(--color-level-warning, #ee9b3a);
 }
 
+/* Actions of the active combatant: a bar below its row (#73) */
+.combatant:has(.kp-actions) {
+  flex-wrap: wrap;
+}
+
+.combatant .kp-actions {
+  --kp-action-color: var(--color-warm-2, #c9593f);
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0 2px;
+  padding: 4px 6px;
+  border-left: 3px solid var(--kp-action-color);
+  border-radius: 0 4px 4px 0;
+  background: color-mix(in srgb, var(--kp-action-color) 10%, transparent);
+  animation: kp-actions-in 150ms ease-out;
+}
+
+.combatant .kp-actions button.kp-action-button {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--kp-action-color);
+  border-radius: 6px;
+  color: var(--kp-action-color);
+  font-size: 13px;
+  cursor: pointer;
+  transition: background-color 100ms, color 100ms, box-shadow 100ms;
+}
+
+.combatant .kp-actions button.kp-action-button:hover,
+.combatant .kp-actions button.kp-action-button:focus-visible {
+  background-color: var(--kp-action-color);
+  color: var(--color-light-1, #fff);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--kp-action-color) 60%, transparent);
+}
+
+@keyframes kp-actions-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .combatant .kp-actions { animation: none; }
+}
+
 /* -------------------------------------------- */
 /*  Item sheet (#45)                            */
 /* -------------------------------------------- */
