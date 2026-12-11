@@ -1666,8 +1666,6 @@ body.theme-light #hotbar.kristallpunk,
   /* Text color of Foundry's hotbar, set per theme */
   color: var(--key-text-color, var(--color-light-1));
   pointer-events: all;
-  /* Clipped sideways only: the check cards grow upwards over the bar */
-  overflow-x: clip;
 }
 
 /* Without a figure: a hint where the figure would be, the macros beside it */
@@ -1793,6 +1791,58 @@ body.theme-light #hotbar.kristallpunk,
   text-overflow: ellipsis;
   white-space: nowrap;
   font-weight: bold;
+}
+
+/* Actions of the figure while it is the active combatant (#73): bubbles above the portrait, like
+   Foundry's controls beside the bar. They float over the canvas and may grow to the right. */
+#hotbar.kristallpunk .token-hotbar .figure {
+  position: relative;
+}
+
+#hotbar.kristallpunk .token-hotbar .kp-figure-actions {
+  position: absolute;
+  /* Above the bar: the padding of the main area plus a small gap */
+  bottom: calc(100% + 12px);
+  left: -6px;
+  display: flex;
+  gap: 6px;
+}
+
+/* Over the canvas the buttons need a background of their own, like the bar */
+#hotbar.kristallpunk .token-hotbar .kp-figure-actions .kp-action-button {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  font-size: 14px;
+  background-color: var(--slot-color, var(--color-cool-5-90));
+}
+
+/* The rule above is more specific than the shared hover, so the hover is repeated here */
+#hotbar.kristallpunk .token-hotbar .kp-figure-actions .kp-action-button:hover,
+#hotbar.kristallpunk .token-hotbar .kp-figure-actions .kp-action-button:focus-visible {
+  background-color: var(--kp-action-color);
+}
+
+/* Label left of the action bubbles; it reaches out to the left so the first bubble stays
+   flush with the bar (#73) */
+#hotbar.kristallpunk .token-hotbar .kp-figure-actions-label {
+  position: absolute;
+  right: calc(100% + 6px);
+  top: 0;
+  height: 32px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: var(--kp-action-color);
+  color: var(--color-light-1, #fff);
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+#hotbar.kristallpunk .token-hotbar li:has(.kp-figure-actions-label) {
+  position: absolute;
 }
 
 /* Status tracker in the token hotbar (#32): the same building block and size as on the sheet;
@@ -2237,6 +2287,41 @@ body.theme-light #hotbar.kristallpunk,
 }
 
 /* -------------------------------------------- */
+/*  Actions (#73)                               */
+/*  Buttons of the active combatant's actions,  */
+/*  shared by the combat tracker and the token  */
+/*  hotbar; each place has its own container.   */
+/* -------------------------------------------- */
+
+.kp-actions,
+.kp-figure-actions {
+  --kp-action-color: var(--color-warm-2, #c9593f);
+}
+
+.kp-action-button {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--kp-action-color);
+  border-radius: 6px;
+  color: var(--kp-action-color);
+  font-size: 13px;
+  cursor: pointer;
+  transition: background-color 100ms, color 100ms, box-shadow 100ms;
+}
+
+.kp-action-button:hover,
+.kp-action-button:focus-visible {
+  background-color: var(--kp-action-color);
+  color: var(--color-light-1, #fff);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--kp-action-color) 60%, transparent);
+}
+
+/* -------------------------------------------- */
 /*  Combat tracker (#61)                        */
 /* -------------------------------------------- */
 
@@ -2520,7 +2605,6 @@ li.kp-indefinite-holds[data-kp-type="noChange"] {
 }
 
 .combatant .kp-actions {
-  --kp-action-color: var(--color-warm-2, #c9593f);
   flex-basis: 100%;
   display: flex;
   flex-wrap: wrap;
@@ -2530,39 +2614,6 @@ li.kp-indefinite-holds[data-kp-type="noChange"] {
   border-left: 3px solid var(--kp-action-color);
   border-radius: 0 4px 4px 0;
   background: color-mix(in srgb, var(--kp-action-color) 10%, transparent);
-  animation: kp-actions-in 150ms ease-out;
-}
-
-.combatant .kp-actions button.kp-action-button {
-  all: unset;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border: 1px solid var(--kp-action-color);
-  border-radius: 6px;
-  color: var(--kp-action-color);
-  font-size: 13px;
-  cursor: pointer;
-  transition: background-color 100ms, color 100ms, box-shadow 100ms;
-}
-
-.combatant .kp-actions button.kp-action-button:hover,
-.combatant .kp-actions button.kp-action-button:focus-visible {
-  background-color: var(--kp-action-color);
-  color: var(--color-light-1, #fff);
-  box-shadow: 0 0 6px color-mix(in srgb, var(--kp-action-color) 60%, transparent);
-}
-
-@keyframes kp-actions-in {
-  from { opacity: 0; transform: translateY(-4px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .combatant .kp-actions { animation: none; }
 }
 
 /* -------------------------------------------- */

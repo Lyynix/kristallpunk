@@ -101,6 +101,7 @@
       "Decrease": "Einen weniger"
     },
     "Hotbar": {
+      "Actions": "Am Zug:",
       "NoFigure": "Hier erscheint eine Figur, sobald du ein Token auswählst oder dir eine Figur zugewiesen ist.",
       "Checks": "Proben",
       "Derived": "Abgeleitet",
