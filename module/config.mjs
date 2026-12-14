@@ -6,7 +6,9 @@
  * Per actor type (e.g. `protagonist`): rules that only apply to that type.
  */
 import * as actions from "./actions/_module.mjs";
+import * as reactions from "./reactions/_module.mjs";
 /** @import { KristallpunkAction } from "./actions/_module.mjs" */
+/** @import { KristallpunkReaction } from "./reactions/_module.mjs" */
 
 export const KRISTALLPUNK = {
   /* -------------------------------------------- */
@@ -20,6 +22,17 @@ export const KRISTALLPUNK = {
   domains: {
     body: { label: "KRISTALLPUNK.Domain.Body", protection: "armor" },
     mind: { label: "KRISTALLPUNK.Domain.Mind", protection: "ward" }
+  },
+
+  /**
+   * Types of attack (Kurzregeln 1.0, p. 15–17). They decide, together with the damage domain, which reactions the
+   * defender can choose (#75).
+   */
+  attackTypes: {
+    melee: { label: "KRISTALLPUNK.AttackType.Melee" },
+    ranged: { label: "KRISTALLPUNK.AttackType.Ranged" },
+    spell: { label: "KRISTALLPUNK.AttackType.Spell" },
+    psychological: { label: "KRISTALLPUNK.AttackType.Psychological" }
   },
 
   /** The six attributes, each belonging to a domain. */
@@ -83,6 +96,16 @@ export const KRISTALLPUNK = {
    * @type {Record<string, KristallpunkAction>}
    */
   actions: { ...actions },
+
+  /**
+   * Reactions a defender can choose against an attack, by key (#75). The system's own reactions are defined in
+   * `module/reactions/`. Each one has a `label`, an `icon`, the `check` that is rolled, the `attackTypes` and
+   * `damageDomains` it can be used against (both sets have to match) and optionally `isAvailable`, which receives
+   * `{ defender, attack }`, for conditions on the defender.
+   * Other modules add their own reactions under a new key during their init hook.
+   * @type {Record<string, KristallpunkReaction>}
+   */
+  reactions: { ...reactions },
 
   /**
    * Derived values; checks on them cost no stamina (Kurzregeln 1.0, p. 6–7).

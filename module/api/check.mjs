@@ -59,20 +59,9 @@ export async function rollCheck(actor, key, options = {}) {
     ui.notifications.warn("KRISTALLPUNK.Check.Warning.PresetGMOnly", { localize: true });
     preset = null;
   }
-  const target = resolveTarget(actor, key);
-  if (!target) throw new Error(`Unknown check ${key}`);
 
-  const system = actor.system;
-  const cost = costRules.stamina({
-    domain: target.domain,
-    stamina: { body: system.stamina.body.value, mind: system.stamina.mind.value },
-    wounds: { ...system.wounds },
-    ageGroup: system.ageGroup
-  });
-  // An unconscious figure cannot act at all. A check the stamina cannot pay for is only stopped while the
-  // cost is calculated automatically; otherwise the cost is up to the table (#17).
-  const autoCost = game.settings.get(SYSTEM_ID, "autoCost");
-  if (!cost.possible && (autoCost || cost.reason === "unconscious")) {
+  const { possible, cost, autoCost, target } = checkCost(actor, key);
+  if (!possible) {
     const warning = cost.reason === "unconscious" ? "Unconscious" : "NotEnoughStamina";
     ui.notifications.warn(`KRISTALLPUNK.Check.Warning.${warning}`, { localize: true });
     return null;
@@ -258,6 +247,37 @@ function costForDialog(actor, target, cost, payments, autoCost) {
     strained: autoCost && cost.strained,
     unconsciousAfter: autoCost && cost.unconsciousAfter
   };
+}
+
+/**
+ * The stamina cost of a check and whether it can be rolled, as rollCheck and availableReactions (#75) see it.
+ * An unconscious figure cannot roll at all. A check the stamina cannot pay for is only impossible while the
+ * "autoCost" setting is on; otherwise the cost is up to the table (#17).
+ * @param {Actor} actor
+ * @param {string} key                A skill key (e.g. "dodge") or derived value key (e.g. "toughness").
+ * @returns {{possible: boolean, cost: object, autoCost: boolean, target: object}}
+ *   `possible`: whether the check can be rolled. `cost`: the result of rules.cost.stamina, with the reason if
+ *   it is not possible. `autoCost`: the value of the setting. `target`: what is being checked, as resolveTarget
+ *   returns it (base value, paying domain or null for derived values, and label).
+ * @throws {Error}                    If there is no check with this key.
+ */
+export function checkCost(actor, key) {
+  const target = resolveTarget(actor, key);
+  if (!target) throw new Error(`Unknown check ${key}`);
+
+  const system = actor.system;
+  const cost = costRules.stamina({
+    domain: target.domain,
+    stamina: { body: system.stamina.body.value, mind: system.stamina.mind.value },
+    wounds: { ...system.wounds },
+    ageGroup: system.ageGroup
+  });
+  // An unconscious figure cannot act at all. A check the stamina cannot pay for is only stopped while the
+  // cost is calculated automatically; otherwise the cost is up to the table (#17).
+  const autoCost = game.settings.get(SYSTEM_ID, "autoCost");
+  const possible = cost.possible || (!autoCost && cost.reason !== "unconscious");
+
+  return { possible, cost, autoCost, target };
 }
 
 /**

@@ -534,6 +534,12 @@
         }
       }
     },
+    "AttackType": {
+      "Melee": "Nahkampfangriff",
+      "Ranged": "Fernkampfangriff",
+      "Spell": "Zauberangriff",
+      "Psychological": "Psychologischer Angriff"
+    },
     "Action": {
       "Pass": {
         "Label": "Nichts tun",
@@ -546,6 +552,9 @@
       "Warning": {
         "NotAvailable": "Die Aktion ist nicht verfügbar"
       }
+    },
+    "Reaction": {
+      "Parry": "Parieren"
     },
     "Effects": {
       "Active": "Aktiv",
@@ -780,6 +789,9 @@
     "Exception": {
       "Label": "Erschaffungsausnahme",
       "Hint": "Erlaubt bei diesem Attribut einen Wert über dem regulären Maximum, wenn die Erschaffung das vorsieht."
+    },
+    "ItemName": {
+      "Fortitude": "Standhaftigkeit"
     }
   }
 }
