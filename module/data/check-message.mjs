@@ -6,9 +6,11 @@
 
 import * as checkRules from "../rules/check.mjs";
 import * as convictionRules from "../rules/conviction.mjs";
+import * as reactionRules from "../rules/reaction.mjs";
 import { payStamina, refundStamina, rollWithFaces, shiftConviction } from "../api/check.mjs";
 import { SYSTEM_ID } from "../settings.mjs";
 import { breakdown } from "../helpers/value-breakdown.mjs";
+/** @import { Attack } from "../reactions/_module.mjs" */
 
 const { DocumentUUIDField, StringField, NumberField, BooleanField, ArrayField, SchemaField } = foundry.data.fields;
 
@@ -58,11 +60,32 @@ export default class CheckMessageData extends foundry.abstract.TypeDataModel {
       // Name of the competence each reroll of ones rested on (#46), in the order of those rerolls
       competencesUsed: new ArrayField(new StringField({ required: true, blank: true })),
       // `requestId` of the check request this check answers (#33), if it was rolled from the request
-      request: new StringField({ required: true, blank: false, nullable: true, initial: null })
+      request: new StringField({ required: true, blank: false, nullable: true, initial: null }),
+      // Reaction of a defender this check is (#75): its key and the attack it reacts to; null for other checks
+      reaction: new SchemaField(
+        {
+          key: new StringField({ required: true, choices: () => CONFIG.KRISTALLPUNK.reactions }),
+          attack: new SchemaField({
+            type: new StringField({ required: true, choices: () => CONFIG.KRISTALLPUNK.attackTypes }),
+            damageDomain: new StringField({ required: true, choices: () => CONFIG.KRISTALLPUNK.domains })
+          })
+        },
+        { nullable: true, initial: null }
+      )
     };
   }
 
   /* -------------------------------------------- */
+
+  /**
+   * What this check means for the attacker if it is a reaction (#75), from rules.reaction.evaluate.
+   * Always computed from the current result, so it follows rerolls and edits; never stored.
+   * @type {{repelled: boolean, penalty: number, bonus: number}|null}  null if this check is no reaction.
+   */
+  get reactionOutcome() {
+    if (!this.reaction) return null;
+    return reactionRules.evaluate(this.result);
+  }
 
   /**
    * All bonuses and penalties one by one, helpers as +1 each.
@@ -413,9 +436,33 @@ export default class CheckMessageData extends foundry.abstract.TypeDataModel {
 
   /** Label of what was checked, e.g. "Athletik". */
   get label() {
+    return CheckMessageData.labelFor(this.check, this.reaction);
+  }
+
+  /**
+   * Label of a check, localized: the name of the skill or derived value, e.g. "Athletik", or for a reaction of a
+   * defender (#75) the reaction and the attack it reacts to, e.g. "Ausweichen gegen Nahkampfangriff".
+   * Static, so the check dialog can show the same label before the message exists (rollCheck).
+   * Falls back to the plain check label if the reaction or attack type is not registered (anymore), and to the
+   * key itself if the check is unknown.
+   * @param {string} check                                   A skill key or derived value key.
+   * @param {{key: string, attack: Attack}|null} [reaction]   The reaction this check is, if any.
+   * @returns {string}
+   */
+  static labelFor(check, reaction) {
     const { skills, derived } = CONFIG.KRISTALLPUNK;
-    const entry = skills[this.check] ?? derived[this.check];
-    return entry ? game.i18n.localize(entry.label) : this.check;
+    const entry = skills[check] ?? derived[check];
+    const label = entry ? game.i18n.localize(entry.label) : check;
+    if (!reaction) return label;
+
+    const reactionConfig = CONFIG.KRISTALLPUNK.reactions[reaction.key];
+    const attackType = CONFIG.KRISTALLPUNK.attackTypes[reaction.attack.type];
+    if (!reactionConfig || !attackType) return label;
+
+    return game.i18n.format("KRISTALLPUNK.Reaction.Title", {
+      reaction: game.i18n.localize(reactionConfig.label),
+      attack: game.i18n.localize(attackType.label)
+    });
   }
 
   /* -------------------------------------------- */
@@ -427,15 +474,38 @@ export default class CheckMessageData extends foundry.abstract.TypeDataModel {
   renderCard() {
     const pool = this.pool;
     const result = this.result;
+
+    const reaction = this.reactionOutcome;
+    let reactionModifiers;
+    if (reaction) {
+      const modifiers = [reaction.penalty, reaction.bonus].filter(v => v !== 0).map(signed);
+      switch (modifiers.length) {
+        case 0:
+          reactionModifiers = game.i18n.localize("KRISTALLPUNK.Reaction.CheckCard.NoModifiers");
+          break;
+        case 1:
+          reactionModifiers = modifiers[0];
+          break;
+        case 2:
+          reactionModifiers = game.i18n.format("KRISTALLPUNK.Reaction.CheckCard.BothModifiers", {
+            penalty: modifiers[0],
+            bonus: modifiers[1]
+          });
+          break;
+      }
+    }
+
     return Handlebars.partials[TEMPLATE](
       {
         label: this.label,
         grade: CONFIG.KRISTALLPUNK.checkGrades[this.grade].label,
         dice: orderDice(this.faces, result.criticalFailure, result.criticalSuccess),
         result,
+        reaction,
+        reactionModifiers,
         reroll: this.#prepareReroll(),
         edit: this.canEdit,
-        outcome: result.success ? "success" : "failure",
+        outcome: reaction ? "reaction" : result.success ? "success" : "failure",
         cost: this.cost.length
           ? {
               payments: this.cost

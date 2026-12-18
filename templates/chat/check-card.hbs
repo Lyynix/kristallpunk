@@ -17,7 +17,18 @@
   </ol>
   <p class="check-outcome {{outcome}}">
     {{localize "KRISTALLPUNK.Check.Successes" count=result.successes}} ·
-    <strong>{{#if result.success}}{{localize "KRISTALLPUNK.Check.Success"}}{{else}}{{localize "KRISTALLPUNK.Check.Failure"}}{{/if}}</strong>
+    <strong>
+      {{#if reaction}}
+      {{#if reaction.repelled}}{{localize "KRISTALLPUNK.Reaction.CheckCard.Repelled"}}
+      {{else}}
+      {{localize "KRISTALLPUNK.Reaction.CheckCard.ForAttacker" modifiers=reactionModifiers}}
+      {{/if}}
+      {{else}}
+      {{#if result.success}}{{localize "KRISTALLPUNK.Check.Success"}}
+      {{else}}{{localize "KRISTALLPUNK.Check.Failure"}}
+      {{/if}}
+      {{/if}}
+    </strong>
     {{#if (and result.criticalSuccess result.criticalFailure)}}
     <span class="critical">{{localize "KRISTALLPUNK.Check.CriticalResult"}}</span>
     {{else}}

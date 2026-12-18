@@ -554,7 +554,14 @@
       }
     },
     "Reaction": {
-      "Parry": "Parieren"
+      "Parry": "Parieren",
+      "Title": "{reaction} ({attack})",
+      "CheckCard": {
+        "Repelled": "Angriff abgewehrt",
+        "NoModifiers": "Kein Malus",
+        "BothModifiers": "{penalty} und {bonus}",
+        "ForAttacker": "{modifiers} für den Angreifer"
+      }
     },
     "Effects": {
       "Active": "Aktiv",

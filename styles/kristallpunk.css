@@ -1225,6 +1225,7 @@
 
 .kristallpunk.check-card .check-grade {
   font-style: italic;
+  flex-shrink: 0;
 }
 
 .kristallpunk:is(.check-card, .preset-dialog) .check-dice {
@@ -1427,6 +1428,7 @@
 
 .kristallpunk.check-request-card .check-grade {
   font-style: italic;
+  flex-shrink: 0;
 }
 
 .kristallpunk.check-request-card :is(.request-modifiers, .request-figures) {

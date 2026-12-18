@@ -11,6 +11,7 @@ import CheckDialog from "../apps/check-dialog.mjs";
 import PresetDialog from "../apps/preset-dialog.mjs";
 import CheckMessageData from "../data/check-message.mjs";
 import { SYSTEM_ID } from "../settings.mjs";
+/** @import { Attack } from "../reactions/_module.mjs" */
 
 /**
  * @typedef {object} CheckModifier
@@ -39,6 +40,11 @@ import { SYSTEM_ID } from "../settings.mjs";
  *                                                The other dice show 2 to 5. Ignored with a warning for players.
  *                                                In the check dialog, the GM can also open a window to preset them.
  * @param {string} [options.request]              `requestId` of the check request this check answers (#33).
+ * @param {{key: string, attack: Attack}} [options.reaction]  Rolls the check as a reaction of the defender (#75):
+ *                                                `key` in CONFIG.KRISTALLPUNK.reactions and the attack it reacts to.
+ *                                                The dialog and the card are named after the reaction, and the card
+ *                                                shows the penalty or bonus for the attacker instead of success or
+ *                                                failure. Usually set by rollReaction.
  * @returns {Promise<{roll: Roll, pool: object, result: object, cost: object, message: ChatMessage}|null>}
  *   null if the check could not be rolled or the dialog was closed.
  */
@@ -70,10 +76,12 @@ export async function rollCheck(actor, key, options = {}) {
   // Payments to make: given, computed, or none if the cost is not calculated automatically
   let payments = options.cost ?? (autoCost ? cost.payments : []);
 
+  const dialogLabel = CheckMessageData.labelFor(key, options.reaction ?? null);
+
   let askPreset = false;
   if (dialog) {
     const choice = await CheckDialog.wait({
-      label: target.label,
+      label: dialogLabel,
       base: target.base,
       grade,
       modifiers,
@@ -104,6 +112,7 @@ export async function rollCheck(actor, key, options = {}) {
     modifiers: modifiers.map(({ value, label = "" }) => ({ value, label })),
     helpers,
     request: options.request ?? null,
+    reaction: options.reaction ?? null,
     costBreakdown: {
       parts: autoCost ? cost.parts : [],
       strained: autoCost && cost.strained,
@@ -116,7 +125,7 @@ export async function rollCheck(actor, key, options = {}) {
   const pool = data.pool;
   // The GM chose to preset the dice; the pool size is only known now
   if (askPreset) {
-    preset = await PresetDialog.wait({ label: target.label, dice: pool.dice });
+    preset = await PresetDialog.wait({ label: dialogLabel, dice: pool.dice });
     if (!preset) return null;
   }
   const roll = preset ? await presetRoll(pool.dice, preset) : await new Roll(`${pool.dice}d6`).evaluate();
