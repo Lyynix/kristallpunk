@@ -9,6 +9,7 @@
 export const resilience = {
   label: "KRISTALLPUNK.Derived.Resilience",
   icon: "fa-solid fa-brain",
+  sort: 20,
   check: "resilience",
   attackTypes: new Set(["melee", "ranged", "spell", "psychological"]),
   damageDomains: new Set(["mind"])

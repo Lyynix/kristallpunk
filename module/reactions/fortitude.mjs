@@ -12,6 +12,7 @@
 export const fortitude = {
   label: "KRISTALLPUNK.ItemName.Fortitude",
   icon: "fa-solid fa-mountain",
+  sort: 120,
   check: "authority",
   attackTypes: new Set(["psychological"]),
   damageDomains: new Set(["mind"]),

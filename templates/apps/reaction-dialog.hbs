@@ -1,0 +1,8 @@
+<fieldset class="reaction-choice">
+  {{#each reactions as |reaction|}}
+  <label>
+    <input type="radio" name="reaction" value="{{reaction.key}}" {{checked reaction.checked}}>
+    <i class="{{reaction.icon}}" inert></i> {{localize reaction.label}}
+  </label>
+  {{/each}}
+</fieldset>

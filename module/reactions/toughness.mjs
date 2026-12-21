@@ -9,6 +9,7 @@
 export const toughness = {
   label: "KRISTALLPUNK.Derived.Toughness",
   icon: "fa-solid fa-shield-halved",
+  sort: 20,
   check: "toughness",
   attackTypes: new Set(["melee", "ranged", "spell", "psychological"]),
   damageDomains: new Set(["body"])

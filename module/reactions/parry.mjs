@@ -10,6 +10,7 @@
 export const parry = {
   label: "KRISTALLPUNK.Reaction.Parry",
   icon: "fa-solid fa-swords",
+  sort: 120,
   check: "meleeCombat",
   attackTypes: new Set(["melee"]),
   damageDomains: new Set(["body"]),

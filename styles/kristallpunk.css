@@ -1020,7 +1020,7 @@
 /*  Check dialog                                */
 /* -------------------------------------------- */
 
-.kristallpunk:is(.check-dialog, .request-dialog) .window-content {
+.kristallpunk:is(.check-dialog, .request-dialog, .reaction-dialog) .window-content {
   gap: 0.75rem;
 }
 

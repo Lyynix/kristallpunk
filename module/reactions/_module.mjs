@@ -20,6 +20,7 @@
  * @typedef {object} KristallpunkReaction
  * @property {string} label                                             Localization key of the name.
  * @property {string} icon                                              Font Awesome classes, e.g. "fa-solid fa-shield".
+ * @property {number} [sort=REACTION_SORT_DEFAULT]                        A value to order the reactions by. Low means at the end.
  * @property {string} check                                             Key of the check that is rolled: a skill
  *                                                                      (e.g. "dodge") or a derived value (e.g. "toughness").
  * @property {Set<string>} attackTypes                                  The attack types it can be used against.

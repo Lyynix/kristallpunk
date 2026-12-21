@@ -9,6 +9,7 @@
 export const dodge = {
   label: "KRISTALLPUNK.Skill.Dodge",
   icon: "fa-solid fa-wind",
+  sort: 110,
   check: "dodge",
   attackTypes: new Set(["melee", "ranged", "spell"]),
   damageDomains: new Set(["body"])

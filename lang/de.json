@@ -14,6 +14,10 @@
     }
   },
   "KRISTALLPUNK": {
+    "ReactionDialog": {
+      "Title": "Reaktion: {label}",
+      "Continue": "Weiter"
+    },
     "CheckDialog": {
       "Title": "Probe: {label}",
       "Grade": "Grad",
@@ -561,6 +565,11 @@
         "NoModifiers": "Kein Malus",
         "BothModifiers": "{penalty} und {bonus}",
         "ForAttacker": "{modifiers} für den Angreifer"
+      },
+      "Warning": {
+        "NotOwner": "Du darfst für diese Figur nicht reagieren.",
+        "NoReactions": "Für diese Figur stehen keine Reaktionen zur Verfügung.",
+        "ReactionNotAvailable": "Die gewählte Reaktion ist nicht verfügbar."
       }
     },
     "Effects": {
