@@ -14,6 +14,10 @@
     }
   },
   "KRISTALLPUNK": {
+    "ReactionDialog": {
+      "Title": "Reaktion: {label}",
+      "Continue": "Weiter"
+    },
     "CheckDialog": {
       "Title": "Probe: {label}",
       "Grade": "Grad",
@@ -534,6 +538,12 @@
         }
       }
     },
+    "AttackType": {
+      "Melee": "Nahkampfangriff",
+      "Ranged": "Fernkampfangriff",
+      "Spell": "Zauberangriff",
+      "Psychological": "Psychologischer Angriff"
+    },
     "Action": {
       "Pass": {
         "Label": "Nichts tun",
@@ -545,6 +555,22 @@
       },
       "Warning": {
         "NotAvailable": "Die Aktion ist nicht verfügbar"
+      }
+    },
+    "Reaction": {
+      "Parry": "Parieren",
+      "Title": "{reaction} ({attack})",
+      "ParryWeapon": "{weapon} (VW {defense})",
+      "CheckCard": {
+        "Repelled": "Angriff abgewehrt",
+        "NoModifiers": "Kein Malus",
+        "BothModifiers": "{penalty} und {bonus}",
+        "ForAttacker": "{modifiers} für den Angreifer"
+      },
+      "Warning": {
+        "NotOwner": "Du darfst für diese Figur nicht reagieren.",
+        "NoReactions": "Für diese Figur stehen keine Reaktionen zur Verfügung.",
+        "ReactionNotAvailable": "Die gewählte Reaktion ist nicht verfügbar."
       }
     },
     "Effects": {
@@ -780,6 +806,9 @@
     "Exception": {
       "Label": "Erschaffungsausnahme",
       "Hint": "Erlaubt bei diesem Attribut einen Wert über dem regulären Maximum, wenn die Erschaffung das vorsieht."
+    },
+    "ItemName": {
+      "Fortitude": "Standhaftigkeit"
     }
   }
 }

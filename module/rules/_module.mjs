@@ -8,3 +8,4 @@ export * as combat from "./combat.mjs";
 export * as conviction from "./conviction.mjs";
 export * as cost from "./cost.mjs";
 export * as derived from "./derived.mjs";
+export * as reaction from "./reaction.mjs";

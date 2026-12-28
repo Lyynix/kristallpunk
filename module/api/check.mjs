@@ -11,6 +11,7 @@ import CheckDialog from "../apps/check-dialog.mjs";
 import PresetDialog from "../apps/preset-dialog.mjs";
 import CheckMessageData from "../data/check-message.mjs";
 import { SYSTEM_ID } from "../settings.mjs";
+/** @import { Attack } from "../reactions/_module.mjs" */
 
 /**
  * @typedef {object} CheckModifier
@@ -39,6 +40,11 @@ import { SYSTEM_ID } from "../settings.mjs";
  *                                                The other dice show 2 to 5. Ignored with a warning for players.
  *                                                In the check dialog, the GM can also open a window to preset them.
  * @param {string} [options.request]              `requestId` of the check request this check answers (#33).
+ * @param {{key: string, attack: Attack}} [options.reaction]  Rolls the check as a reaction of the defender (#75):
+ *                                                `key` in CONFIG.KRISTALLPUNK.reactions and the attack it reacts to.
+ *                                                The dialog and the card are named after the reaction, and the card
+ *                                                shows the penalty or bonus for the attacker instead of success or
+ *                                                failure. Usually set by rollReaction.
  * @returns {Promise<{roll: Roll, pool: object, result: object, cost: object, message: ChatMessage}|null>}
  *   null if the check could not be rolled or the dialog was closed.
  */
@@ -59,20 +65,9 @@ export async function rollCheck(actor, key, options = {}) {
     ui.notifications.warn("KRISTALLPUNK.Check.Warning.PresetGMOnly", { localize: true });
     preset = null;
   }
-  const target = resolveTarget(actor, key);
-  if (!target) throw new Error(`Unknown check ${key}`);
 
-  const system = actor.system;
-  const cost = costRules.stamina({
-    domain: target.domain,
-    stamina: { body: system.stamina.body.value, mind: system.stamina.mind.value },
-    wounds: { ...system.wounds },
-    ageGroup: system.ageGroup
-  });
-  // An unconscious figure cannot act at all. A check the stamina cannot pay for is only stopped while the
-  // cost is calculated automatically; otherwise the cost is up to the table (#17).
-  const autoCost = game.settings.get(SYSTEM_ID, "autoCost");
-  if (!cost.possible && (autoCost || cost.reason === "unconscious")) {
+  const { possible, cost, autoCost, target } = checkCost(actor, key);
+  if (!possible) {
     const warning = cost.reason === "unconscious" ? "Unconscious" : "NotEnoughStamina";
     ui.notifications.warn(`KRISTALLPUNK.Check.Warning.${warning}`, { localize: true });
     return null;
@@ -81,10 +76,12 @@ export async function rollCheck(actor, key, options = {}) {
   // Payments to make: given, computed, or none if the cost is not calculated automatically
   let payments = options.cost ?? (autoCost ? cost.payments : []);
 
+  const dialogLabel = CheckMessageData.labelFor(key, options.reaction ?? null);
+
   let askPreset = false;
   if (dialog) {
     const choice = await CheckDialog.wait({
-      label: target.label,
+      label: dialogLabel,
       base: target.base,
       grade,
       modifiers,
@@ -115,6 +112,7 @@ export async function rollCheck(actor, key, options = {}) {
     modifiers: modifiers.map(({ value, label = "" }) => ({ value, label })),
     helpers,
     request: options.request ?? null,
+    reaction: options.reaction ?? null,
     costBreakdown: {
       parts: autoCost ? cost.parts : [],
       strained: autoCost && cost.strained,
@@ -127,7 +125,7 @@ export async function rollCheck(actor, key, options = {}) {
   const pool = data.pool;
   // The GM chose to preset the dice; the pool size is only known now
   if (askPreset) {
-    preset = await PresetDialog.wait({ label: target.label, dice: pool.dice });
+    preset = await PresetDialog.wait({ label: dialogLabel, dice: pool.dice });
     if (!preset) return null;
   }
   const roll = preset ? await presetRoll(pool.dice, preset) : await new Roll(`${pool.dice}d6`).evaluate();
@@ -258,6 +256,37 @@ function costForDialog(actor, target, cost, payments, autoCost) {
     strained: autoCost && cost.strained,
     unconsciousAfter: autoCost && cost.unconsciousAfter
   };
+}
+
+/**
+ * The stamina cost of a check and whether it can be rolled, as rollCheck and availableReactions (#75) see it.
+ * An unconscious figure cannot roll at all. A check the stamina cannot pay for is only impossible while the
+ * "autoCost" setting is on; otherwise the cost is up to the table (#17).
+ * @param {Actor} actor
+ * @param {string} key                A skill key (e.g. "dodge") or derived value key (e.g. "toughness").
+ * @returns {{possible: boolean, cost: object, autoCost: boolean, target: object}}
+ *   `possible`: whether the check can be rolled. `cost`: the result of rules.cost.stamina, with the reason if
+ *   it is not possible. `autoCost`: the value of the setting. `target`: what is being checked, as resolveTarget
+ *   returns it (base value, paying domain or null for derived values, and label).
+ * @throws {Error}                    If there is no check with this key.
+ */
+export function checkCost(actor, key) {
+  const target = resolveTarget(actor, key);
+  if (!target) throw new Error(`Unknown check ${key}`);
+
+  const system = actor.system;
+  const cost = costRules.stamina({
+    domain: target.domain,
+    stamina: { body: system.stamina.body.value, mind: system.stamina.mind.value },
+    wounds: { ...system.wounds },
+    ageGroup: system.ageGroup
+  });
+  // An unconscious figure cannot act at all. A check the stamina cannot pay for is only stopped while the
+  // cost is calculated automatically; otherwise the cost is up to the table (#17).
+  const autoCost = game.settings.get(SYSTEM_ID, "autoCost");
+  const possible = cost.possible || (!autoCost && cost.reason !== "unconscious");
+
+  return { possible, cost, autoCost, target };
 }
 
 /**
