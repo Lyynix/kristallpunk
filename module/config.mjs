@@ -100,8 +100,11 @@ export const KRISTALLPUNK = {
   /**
    * Reactions a defender can choose against an attack, by key (#75). The system's own reactions are defined in
    * `module/reactions/`. Each one has a `label`, an `icon`, the `check` that is rolled, the `attackTypes` and
-   * `damageDomains` it can be used against (both sets have to match) and optionally `isAvailable`, which receives
-   * `{ defender, attack }`, for conditions on the defender.
+   * `damageDomains` it can be used against (both sets have to match) and optionally
+   * - `sort`: higher comes first, 100 if unset;
+   * - `isAvailable({ defender, attack })`: conditions on the defender;
+   * - `choices({ defender, attack })`: what the defender chooses between, e.g. the weapon to parry with;
+   * - `modifiers({ defender, attack, choice })`: bonuses and penalties of the check that follow from it.
    * Other modules add their own reactions under a new key during their init hook.
    * @type {Record<string, KristallpunkReaction>}
    */

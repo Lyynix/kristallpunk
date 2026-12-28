@@ -441,7 +441,7 @@ export default class CheckMessageData extends foundry.abstract.TypeDataModel {
 
   /**
    * Label of a check, localized: the name of the skill or derived value, e.g. "Athletik", or for a reaction of a
-   * defender (#75) the reaction and the attack it reacts to, e.g. "Ausweichen gegen Nahkampfangriff".
+   * defender (#75) the reaction and the attack it reacts to, e.g. "Ausweichen (Nahkampfangriff)".
    * Static, so the check dialog can show the same label before the message exists (rollCheck).
    * Falls back to the plain check label if the reaction or attack type is not registered (anymore), and to the
    * key itself if the check is unknown.
