@@ -7,8 +7,9 @@ const TEMPLATE = "systems/kristallpunk/templates/apps/reaction-dialog.hbs";
 
 /**
  * Dialog to choose the reaction of a defender against an attack (#75), before the check dialog opens.
+ * If the selected reaction has choices of its own, e.g. the weapon to parry with, they are offered as well.
  * It is shown even if only one reaction is available, so that the table always sees what is rolled.
- * Use ReactionDialog.wait(); it resolves with the key of the chosen reaction, or null if the dialog was closed.
+ * Use ReactionDialog.wait(); it resolves with the chosen reaction and choice, or null if the dialog was closed.
  */
 export default class ReactionDialog extends HandlebarsApplicationMixin(ApplicationV2) {
   /**
@@ -16,13 +17,15 @@ export default class ReactionDialog extends HandlebarsApplicationMixin(Applicati
    * @param {Attack} config.attack                  The attack the defender reacts to; names the dialog.
    * @param {AvailableReaction[]} config.reactions  The reactions to choose from, from availableReactions.
    * @param {string} [config.selected]              Key of the preselected reaction.
-   * @param {Function} config.resolve               Receives the key of the chosen reaction, or null.
+   * @param {string} [config.choice]                Preselected choice within that reaction, e.g. the id of a weapon.
+   * @param {Function} config.resolve               Receives the result, see wait.
    */
-  constructor({ attack, reactions, selected, resolve, ...options }) {
+  constructor({ attack, reactions, selected, choice, resolve, ...options }) {
     super(options);
     this.#attack = attack;
     this.#reactions = reactions;
     this.#selected = selected;
+    this.#choice = choice;
     this.#resolve = resolve;
   }
 
@@ -41,7 +44,8 @@ export default class ReactionDialog extends HandlebarsApplicationMixin(Applicati
   /**
    * Open the dialog and wait for the choice.
    * @param {object} config  See the constructor, without `resolve`.
-   * @returns {Promise<string|null>}  The key of the chosen reaction, or null if the dialog was closed.
+   * @returns {Promise<{key: string, choice: string|undefined}|null>}  The key of the chosen reaction and the `value`
+   *   of its choice (undefined if it has none), or null if the dialog was closed.
    */
   static wait(config) {
     return new Promise(resolve => new ReactionDialog({ ...config, resolve }).render({ force: true }));
@@ -50,6 +54,7 @@ export default class ReactionDialog extends HandlebarsApplicationMixin(Applicati
   #attack;
   #reactions;
   #selected;
+  #choice;
   #resolve;
 
   /** @override */
@@ -61,20 +66,22 @@ export default class ReactionDialog extends HandlebarsApplicationMixin(Applicati
 
   /** @override */
   async _prepareContext(options) {
-    const selectedInReactions = this.#reactions.some(r => r.key === this.#selected);
+    const current = this.#reactions.find(r => r.key === this.#selected) ?? this.#reactions[0];
     return {
       reactions: this.#reactions.map(({ key, label, icon }) => ({
         key,
         label,
         icon,
-        checked: key === (selectedInReactions ? this.#selected : this.#reactions[0].key)
+        checked: key === current.key
       })),
+      choices: current.choices,
+      choice: this.#choice,
       buttons: [{ type: "submit", icon: "fa-solid fa-arrow-right", label: "KRISTALLPUNK.ReactionDialog.Continue" }]
     };
   }
 
   /**
-   * Resolves with the key of the chosen reaction.
+   * Resolves with the chosen reaction and choice.
    * @this {ReactionDialog}
    * @param {SubmitEvent} event
    * @param {HTMLFormElement} form
@@ -82,8 +89,22 @@ export default class ReactionDialog extends HandlebarsApplicationMixin(Applicati
    * @returns {Promise<void>}
    */
   static async #onSubmit(event, form, formData) {
-    this.#resolve?.(formData.object.reaction);
+    this.#resolve?.({ key: formData.object.reaction, choice: formData.object.choice });
     this.#resolve = null;
+  }
+
+  /**
+   * Keep the current selection and render again, so that the choices of the selected reaction are offered.
+   * @override
+   */
+  _onChangeForm(formConfig, event) {
+    super._onChangeForm(formConfig, event);
+
+    const data = new foundry.applications.ux.FormDataExtended(this.element).object;
+    this.#selected = data.reaction;
+    this.#choice = data.choice;
+
+    this.render();
   }
 
   /**

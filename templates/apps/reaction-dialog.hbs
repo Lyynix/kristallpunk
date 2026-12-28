@@ -5,4 +5,9 @@
     <i class="{{reaction.icon}}" inert></i> {{localize reaction.label}}
   </label>
   {{/each}}
+  {{#if choices}}
+  <select name="choice">
+    {{selectOptions choices selected=choice}}
+  </select>
+  {{/if}}
 </fieldset>

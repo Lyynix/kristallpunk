@@ -4,6 +4,7 @@
  */
 
 /** @import { Actor } from "@client/documents/_module.mjs" */
+/** @import { CheckModifier } from "../api/check.mjs" */
 
 /**
  * An attack as far as reactions need to know it.
@@ -27,13 +28,38 @@
  * @property {Set<string>} damageDomains                                The damage domains it can be used against.
  * @property {(context: ReactionContext) => boolean} [isAvailable]      Whether the defender can use it, if that depends
  *                                                                      on more than the attack.
+ * @property {(context: ReactionContext) => ReactionChoice[]} [choices] What the defender chooses between within the
+ *                                                                      reaction, e.g. the weapon to parry with. The
+ *                                                                      first one is preselected, so put the most
+ *                                                                      fitting first. Without it, there is nothing
+ *                                                                      to choose.
+ * @property {(context: ReactionChoiceContext) => CheckModifier[]} [modifiers]  Bonuses and penalties of the check that
+ *                                                                      follow from the reaction and the choice, e.g.
+ *                                                                      the weapon's defense value. They are added to
+ *                                                                      the check's modifiers and can be changed in
+ *                                                                      the check dialog.
  */
 
 /**
- * What isAvailable receives.
+ * What isAvailable and choices receive.
  * @typedef {object} ReactionContext
  * @property {Actor} defender   The figure that is attacked.
  * @property {Attack} attack    The attack it reacts to.
+ */
+
+/**
+ * One option within a reaction, as returned by its choices.
+ * @typedef {object} ReactionChoice
+ * @property {string} value   Identifies the option, e.g. the id of a weapon.
+ * @property {string} label   Shown in the dialog; a localization key or a name.
+ */
+
+/**
+ * What modifiers receives: the same as ReactionContext plus the chosen option.
+ * @typedef {object} ReactionChoiceContext
+ * @property {Actor} defender   The figure that is attacked.
+ * @property {Attack} attack    The attack it reacts to.
+ * @property {string} [choice]  The `value` of the chosen ReactionChoice; undefined if the reaction has no choices.
  */
 
 export { toughness } from "./toughness.mjs";

@@ -560,6 +560,7 @@
     "Reaction": {
       "Parry": "Parieren",
       "Title": "{reaction} ({attack})",
+      "ParryWeapon": "{weapon} (VW {defense})",
       "CheckCard": {
         "Repelled": "Angriff abgewehrt",
         "NoModifiers": "Kein Malus",
