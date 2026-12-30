@@ -538,6 +538,11 @@
         }
       }
     },
+    "Damage": {
+      "Warning": {
+        "NotOwner": "Du darfst diese Figur nicht ändern."
+      }
+    },
     "AttackType": {
       "Melee": "Nahkampfangriff",
       "Ranged": "Fernkampfangriff",
