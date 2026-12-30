@@ -18,8 +18,8 @@ export const STRAIN_COST = 2;
 export const MAX_SURCHARGE = 3;
 
 /** Highest number of wounds per domain and highest fear level (Kurzregeln 1.0, p. 7, 20). */
-const MAX_WOUNDS = 3;
-const MAX_FEAR = 3;
+export const MAX_WOUNDS = 3;
+export const MAX_FEAR = 3;
 
 /**
  * Interpretations of open rule questions (issues #5, #17), with the provisional default first.
