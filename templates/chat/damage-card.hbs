@@ -1,0 +1,29 @@
+{{!-- Result of a hit (#77); context from module/data/damage-message.mjs renderCard() --}}
+<div class="kristallpunk damage-card">
+  <header class="damage-title">{{localize "KRISTALLPUNK.Damage.Hit"}}</header>
+  <p class="damage-hit">
+    {{localize domainLabel}}: <strong>{{damage}}</strong>
+    {{#if injuries}}· {{localize "KRISTALLPUNK.StatusTracker.Injuries"}}: <strong>{{injuries}}</strong>{{/if}}
+  </p>
+  {{#if result.dead}}
+  <p class="damage-state">{{localize "KRISTALLPUNK.Damage.Dead"}}</p>
+  {{else if result.unconscious}}
+  <p class="damage-state">{{localize "KRISTALLPUNK.Damage.Unconscious"}}</p>
+  {{/if}}
+  {{#if details}}
+  <div class="damage-details">
+    {{#each details.protection as |entry|}}
+    <p>{{localize entry.label}}: <strong>{{entry.value}}</strong></p>
+    {{/each}}
+    {{#each details.changes as |change|}}
+    <p>{{localize change.label}}: {{change.from}} → <strong>{{change.to}}</strong></p>
+    {{/each}}
+    {{#if details.prevented}}
+    <p>
+      {{localize "KRISTALLPUNK.Damage.Prevented"}}
+      {{#if details.piece}}· {{localize "KRISTALLPUNK.Damage.Wear" piece=details.piece}}{{/if}}
+    </p>
+    {{/if}}
+  </div>
+  {{/if}}
+</div>

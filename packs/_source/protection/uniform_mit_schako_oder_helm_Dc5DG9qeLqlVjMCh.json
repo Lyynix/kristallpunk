@@ -7,7 +7,7 @@
     "description": "<p>Die Uniform eines Soldaten mit Schako oder Helm gilt als Rüstung 1.</p><p>Rüstungen schützen vor körperlichem Schaden: Sie verringern den körperlichen Ausdauerverlust um ihren Wert und fangen eine Leibwunde ab. Danach ist die Rüstung beschädigt und ihr Wert sinkt um 1, bis sie repariert ist.</p>",
     "automation": {
       "level": "partial",
-      "note": "Den Ausdauerverlust mindern und die Abnutzung nach einer abgefangenen Wunde trägst du noch selbst ein."
+      "note": "Die Reparatur nach einer abgefangenen Leibwunde trägst du noch selbst ein."
     },
     "domain": "body",
     "rating": 1,

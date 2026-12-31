@@ -538,6 +538,19 @@
         }
       }
     },
+    "Damage": {
+      "Hit": "Treffer",
+      "Body": "Körperschaden",
+      "Mind": "Geistschaden",
+      "Unconscious": "Bewusstlos",
+      "Dead": "Tot",
+      "Cover": "Deckung",
+      "Prevented": "Verletzung abgefangen",
+      "Wear": "{piece} nutzt sich ab",
+      "Warning": {
+        "NotOwner": "Du darfst diese Figur nicht ändern."
+      }
+    },
     "AttackType": {
       "Melee": "Nahkampfangriff",
       "Ranged": "Fernkampfangriff",

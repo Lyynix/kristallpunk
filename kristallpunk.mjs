@@ -10,6 +10,7 @@ import CheckRequestMessageData, {
   registerCheckRequestHooks,
   TEMPLATE as REQUEST_CARD
 } from "./module/data/check-request-message.mjs";
+import DamageMessageData, { TEMPLATE as DAMAGE_CARD } from "./module/data/damage-message.mjs";
 import * as rules from "./module/rules/_module.mjs";
 import * as api from "./module/api/_module.mjs";
 import { registerSettings, SYSTEM_ID } from "./module/settings.mjs";
@@ -54,6 +55,7 @@ Hooks.once("init", () => {
   CONFIG.ActiveEffect.dataModels.base = KristallpunkEffectData;
   CONFIG.ChatMessage.dataModels.check = CheckMessageData;
   CONFIG.ChatMessage.dataModels.checkRequest = CheckRequestMessageData;
+  CONFIG.ChatMessage.dataModels.damage = DamageMessageData;
   CONFIG.Combat.documentClass = KristallpunkCombat;
   CONFIG.Combatant.dataModels.base = KristallpunkCombatantData;
   CONFIG.ui.combat = KristallpunkCombatTracker;
@@ -96,7 +98,8 @@ Hooks.once("init", () => {
     [itemList.PARTIAL]: itemList.TEMPLATE,
     [itemList.TAG_PARTIAL]: itemList.TAG_TEMPLATE,
     [CHECK_CARD]: CHECK_CARD,
-    [REQUEST_CARD]: REQUEST_CARD
+    [REQUEST_CARD]: REQUEST_CARD,
+    [DAMAGE_CARD]: DAMAGE_CARD
   });
 });
 
@@ -113,3 +116,4 @@ Hooks.once("i18nInit", () => {
 Hooks.on("renderChatMessageHTML", CheckMessageData.onRenderChatMessageHTML);
 Hooks.on("renderChatMessageHTML", CheckRequestMessageData.onRenderChatMessageHTML);
 Hooks.on("getChatMessageContextOptions", CheckMessageData.onGetChatMessageContextOptions);
+Hooks.on("renderChatMessageHTML", DamageMessageData.onRenderChatMessageHTML);
