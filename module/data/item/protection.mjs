@@ -7,7 +7,7 @@ const { BooleanField, NumberField, StringField } = foundry.data.fields;
  * Data model of the "protection" item type (Schutzausrüstung, #49): an armor for the body or an amulet for the mind.
  * Its rating, less its wear, sets the figure's armor or ward while it is equipped (Kurzregeln 1.0, p. 7 and 20).
  * Wear is a wound an armor took or a charge an amulet spent; repairing and recharging take it back.
- * Lessening damage and wearing out are done by hand until 0.5.0.
+ * api.applyDamage lessens the damage and wears the piece (#77); repairing and recharging are done by hand.
  */
 export default class ProtectionData extends ItemDataModel {
   static LOCALIZATION_PREFIXES = [...super.LOCALIZATION_PREFIXES, "KRISTALLPUNK.Item.Protection"];
@@ -23,7 +23,7 @@ export default class ProtectionData extends ItemDataModel {
 
   static defineSchema() {
     const schema = super.defineSchema();
-    // The value is computed; damage and wear are not, yet
+    // Damage and wear are computed; repairing and recharging are not, yet
     schema.automation.fields.level.initial = "partial";
     const count = initial => new NumberField({ required: true, nullable: false, integer: true, min: 0, initial });
     return {

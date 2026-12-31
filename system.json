@@ -59,7 +59,8 @@
     },
     "ChatMessage": {
       "check": {},
-      "checkRequest": {}
+      "checkRequest": {},
+      "damage": {}
     }
   },
   "packs": [
