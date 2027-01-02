@@ -26,6 +26,7 @@ import WeaponData from "./module/data/item/weapon.mjs";
 import KristallpunkEffectData from "./module/data/active-effect.mjs";
 import KristallpunkCombat from "./module/documents/combat.mjs";
 import KristallpunkCombatantData from "./module/data/combatant.mjs";
+import AttackAnnouncementData from "./module/data/attack-announcement.mjs";
 import * as statusTracker from "./module/apps/status-tracker.mjs";
 import * as effectList from "./module/sheets/effect-list.mjs";
 import * as itemList from "./module/sheets/item-list.mjs";
@@ -56,6 +57,7 @@ Hooks.once("init", () => {
   CONFIG.ChatMessage.dataModels.check = CheckMessageData;
   CONFIG.ChatMessage.dataModels.checkRequest = CheckRequestMessageData;
   CONFIG.ChatMessage.dataModels.damage = DamageMessageData;
+  CONFIG.ChatMessage.dataModels.attackAnnouncement = AttackAnnouncementData;
   CONFIG.Combat.documentClass = KristallpunkCombat;
   CONFIG.Combatant.dataModels.base = KristallpunkCombatantData;
   CONFIG.ui.combat = KristallpunkCombatTracker;
@@ -115,5 +117,6 @@ Hooks.once("i18nInit", () => {
 
 Hooks.on("renderChatMessageHTML", CheckMessageData.onRenderChatMessageHTML);
 Hooks.on("renderChatMessageHTML", CheckRequestMessageData.onRenderChatMessageHTML);
-Hooks.on("getChatMessageContextOptions", CheckMessageData.onGetChatMessageContextOptions);
 Hooks.on("renderChatMessageHTML", DamageMessageData.onRenderChatMessageHTML);
+Hooks.on("renderChatMessageHTML", AttackAnnouncementData.onRenderChatMessageHTML);
+Hooks.on("getChatMessageContextOptions", CheckMessageData.onGetChatMessageContextOptions);

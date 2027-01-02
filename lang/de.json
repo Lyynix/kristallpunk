@@ -566,6 +566,18 @@
         "Label": "Aufhalten",
         "Message": "{name} hält in dieser Runde auf."
       },
+      "MeleeAttack": {
+        "Label": "Nahkampfangriff",
+        "Message": "{name} greift {target} mit {weapon} an.",
+        "MessageUnarmed": "{name} greift {target} ohne Waffe an.",
+        "OneTarget": "Ein Nahkampfangriff funktioniert nur mit genau einem Ziel.",
+        "ChooseWeapon": {
+          "Weapon": "Waffe",
+          "WeaponOption": "{weapon} (Schaden {damage}, Bonus {bonus})",
+          "Unarmed": "Unbewaffnet (Schaden 1)",
+          "Announce": "Ansagen"
+        }
+      },
       "Warning": {
         "NotAvailable": "Die Aktion ist nicht verfügbar"
       }

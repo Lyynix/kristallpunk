@@ -25,3 +25,4 @@
 
 export { pass } from "./pass.mjs";
 export { hold } from "./hold.mjs";
+export { meleeAttack } from "./melee-attack.mjs";

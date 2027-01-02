@@ -14,12 +14,15 @@
  *                                   formatData.
  * @param {object} [formatData]      Values for the placeholders. Defaults to the combatant itself, so {name},
  *                                   {initiative} etc. work; nested paths like {actor.name} do not.
+ * @param {object} [messageData]     More data for the message, e.g. `type` and `system` of an attack announcement.
+ *                                   Content, speaker and whisper are always set by this function.
  * @returns {Promise<ChatMessage>}   The created message.
  */
-export async function postActionMessage(combatant, text, formatData = combatant) {
+export async function postActionMessage(combatant, text, formatData = combatant, messageData = {}) {
   const localizedString = game.i18n.format(text, formatData);
   const speaker = ChatMessage.getSpeaker({ actor: combatant.actor, token: combatant.token });
   return ChatMessage.create({
+    ...messageData,
     content: localizedString,
     speaker,
     whisper: combatant.hidden ? game.users.filter(u => u.isGM).map(gm => gm.id) : []
